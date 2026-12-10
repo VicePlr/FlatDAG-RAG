@@ -1,0 +1,19 @@
+# Secrets & local guides
+.env
+guide.md
+
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*/__pycache__/
+*.py[cod]
+.DS_Store
+
+# Local datasets, model weights, index artifacts & raw Kaggle logs
+results/
+dataset/
+import/
+model/
+kaggle_jobs/
+*.log
