@@ -1,0 +1,86 @@
+"""BioRAG v3.2 Modular 5-Stage Package (Indexing -> Clustering -> Decompose -> Retrieve Cycle -> Rerank)."""
+
+from .pipeline import BioInspiredRAGV32, main, run_v32_benchmark_suite
+from .stage1_indexing import (
+    GraphPassageIndexer,
+    load_2wiki_subset,
+    load_hotpotqa_subset,
+    load_musique_subset,
+)
+from .stage2_clustering import MacroContextClusterer
+from .stage3_decompose import (
+    DAGPlanV32,
+    DAGSubGoal,
+    build_dag_plan_v32,
+    instantiate_dag_template,
+    peel_one_atomic_v32,
+)
+from .stage4_retrieve_cycle import NeuralSpanBinderBeam2, RetrieveCycleMixin
+from .stage5_rerank import (
+    RerankMixin,
+    aggregate_metrics,
+    compute_mrr,
+    compute_ndcg_at_k,
+    compute_support_metrics,
+    score_v32_traces,
+)
+from .types import (
+    _PAREN_DISAMBIG_RE,
+    ContextStateV2,
+    InhibitoryGateV2,
+    Passage,
+    QAExample,
+    RetrievalTraceV2,
+    RetrievalTraceV32,
+    ScoredPassage,
+    StaticShapeBiEncoder,
+    StaticShapeCrossEncoder,
+    VerifiedSubQueryV32,
+    _xla_mark_step,
+    detect_accelerators,
+    extract_passage_entities,
+    normalize_answer,
+    split_passage_sentences,
+    tokenize_bm25,
+)
+
+__all__ = [
+    "BioInspiredRAGV32",
+    "ContextStateV2",
+    "DAGPlanV32",
+    "DAGSubGoal",
+    "GraphPassageIndexer",
+    "InhibitoryGateV2",
+    "NeuralSpanBinderBeam2",
+    "Passage",
+    "QAExample",
+    "RerankMixin",
+    "RetrieveCycleMixin",
+    "RetrievalTraceV2",
+    "RetrievalTraceV32",
+    "ScoredPassage",
+    "StaticShapeBiEncoder",
+    "StaticShapeCrossEncoder",
+    "MacroContextClusterer",
+    "VerifiedSubQueryV32",
+    "_PAREN_DISAMBIG_RE",
+    "_xla_mark_step",
+    "aggregate_metrics",
+    "build_dag_plan_v32",
+    "compute_mrr",
+    "compute_ndcg_at_k",
+    "compute_support_metrics",
+    "detect_accelerators",
+    "extract_passage_entities",
+    "instantiate_dag_template",
+    "load_2wiki_subset",
+    "load_hotpotqa_subset",
+    "load_musique_subset",
+    "main",
+    "normalize_answer",
+    "peel_one_atomic_v32",
+    "run_v32_benchmark_suite",
+    "score_v32_traces",
+    "split_passage_sentences",
+    "tokenize_bm25",
+]
