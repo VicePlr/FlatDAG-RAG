@@ -11,14 +11,21 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import numpy as np
 import torch
 
-from .stage3_decompose import _CONTENT_IGNORE, DAGPlanV32, build_dag_plan_v32, instantiate_dag_template
+from .stage3_decompose import DAGPlanV32, build_dag_plan_v32, instantiate_dag_template
+
+_CONTENT_IGNORE = {
+    "who", "what", "which", "whose", "whom", "is", "are", "was", "were",
+    "do", "does", "did", "has", "have", "had", "be", "been", "can", "could", "will", "would",
+    "the", "a", "an", "of", "in", "on", "at", "to", "for", "from", "by", "with", "about", "as",
+    "and", "or", "name", "title", "called", "found", "located",
+}
 from .types import (
     _PAREN_DISAMBIG_RE,
-    ContextStateV2,
     QAExample,
     RetrievalTraceV32,
     ScoredPassage,
     VerifiedSubQueryV32,
+    _xla_mark_step,
     extract_passage_entities,
     normalize_answer,
     tokenize_bm25,
@@ -343,9 +350,10 @@ class RetrieveCycleMixin:
         span_binder: NeuralSpanBinderBeam2,
         top_k_eval: int = 20,
         query_batch_size: int = 128,
+        precomputed_plans: Optional[Dict[str, DAGPlanV32]] = None,
     ) -> List[RetrievalTraceV32]:
         assert self.indexer.doc_embs_t is not None and self.indexer.doc_embs_np is not None
-        assert self.clusterer.doc_gist_embs_t is not None and self.clusterer.doc_cluster_ids_t is not None
+        assert self.clusterer.doc_cluster_ids_t is not None
 
         traces: List[RetrievalTraceV32] = []
         n_docs = len(self.indexer.passages)
@@ -364,8 +372,10 @@ class RetrieveCycleMixin:
             contexts = self.clusterer.encode_situation_batch(batch_qs, batch_q_vecs, self.device, enable_ach_switch=False)
 
             plans: List[DAGPlanV32] = [
-                build_dag_plan_v32(q_str, max_nodes=(5 if self.enable_v32_4hop_dag else 4))
-                for q_str in batch_qs
+                precomputed_plans[ex.qid]
+                if (precomputed_plans is not None and ex.qid in precomputed_plans)
+                else build_dag_plan_v32(ex.question, max_nodes=(5 if self.enable_v32_4hop_dag else 4))
+                for ex in batch_exs
             ]
 
             # Active DAG sub-queries for Cycle 1 (ALL Layer-1 root nodes in parallel!)
@@ -438,7 +448,6 @@ class RetrieveCycleMixin:
                     q0_sub_np = np.stack([batch_q_vecs[i] for i in active_local], axis=0)
                     q0_t = torch.from_numpy(q0_sub_np).to(self.device)
                     cont_sub_np = np.stack([cont_dense_vecs[i] for i in active_local], axis=0)
-                    cont_t = torch.from_numpy(cont_sub_np).to(self.device)
                     cont_lex = [
                         f"{batch_qs[i]} {' '.join(cued_bridges[i])}".strip() if cued_bridges[i] else batch_qs[i]
                         for i in active_local
@@ -446,13 +455,8 @@ class RetrieveCycleMixin:
                     raw_cont, sem_cont, bm25_cont = self._excitatory_stream(cont_sub_np, cont_lex)
 
                     raw_nd = raw_cont.clone()
-                    sem_best_nd = sem_cont.clone()
                     bm25_active = bm25_cont.clone()
-                    gist_align = torch.max(
-                        torch.matmul(self.clusterer.doc_gist_embs_t, q0_t.T),
-                        torch.matmul(self.clusterer.doc_gist_embs_t, cont_t.T),
-                    )
-                    best_dense = torch.max(sem_best_nd, torch.matmul(self.indexer.doc_embs_t, q0_t.T))
+                    best_dense = torch.max(sem_cont, torch.matmul(self.indexer.doc_embs_t, q0_t.T))
 
                     # Evaluate all active DAG sub-goal specs for this cycle in one batched GPU/CPU matmul!
                     flat_specs_vecs: List[np.ndarray] = []
@@ -472,29 +476,20 @@ class RetrieveCycleMixin:
                         raw_sp_cpu = raw_sp.T.cpu().numpy()
 
                         if self.pure_subquery_only:
-                            sp_gist = torch.matmul(
-                                self.clusterer.doc_gist_embs_t,
-                                torch.from_numpy(sp_vecs_np).to(self.device, dtype=torch.float32).T,
-                            )
                             for loc_i in locs_with_subqs:
                                 raw_nd[:, loc_i] = -1e9
-                                sem_best_nd[:, loc_i] = -1e9
                                 bm25_active[:, loc_i] = 0.0
-                                gist_align[:, loc_i] = -1e9
                                 best_dense[:, loc_i] = -1e9
 
                         for k_sp, (loc_i, s_id, q_s, q_v, conf_w, alpha_w) in enumerate(flat_specs_meta):
                             if self.pure_subquery_only:
                                 raw_nd[:, loc_i] = torch.maximum(raw_nd[:, loc_i], raw_sp[:, k_sp])
-                                sem_best_nd[:, loc_i] = torch.maximum(sem_best_nd[:, loc_i], sem_sp[:, k_sp])
                                 bm25_active[:, loc_i] = torch.maximum(bm25_active[:, loc_i], bm25_sp[:, k_sp])
-                                gist_align[:, loc_i] = torch.maximum(gist_align[:, loc_i], sp_gist[:, k_sp])
                                 best_dense[:, loc_i] = torch.maximum(best_dense[:, loc_i], sem_sp[:, k_sp])
                             else:
                                 g_gain = alpha_w if cycle == 1 else (0.88 * conf_w)
                                 enh = raw_cont[:, loc_i] + g_gain * torch.clamp(raw_sp[:, k_sp] - raw_cont[:, loc_i], min=0.0)
                                 raw_nd[:, loc_i] = torch.maximum(raw_nd[:, loc_i], enh)
-                                sem_best_nd[:, loc_i] = torch.maximum(sem_best_nd[:, loc_i], sem_sp[:, k_sp])
                                 best_dense[:, loc_i] = torch.maximum(best_dense[:, loc_i], sem_sp[:, k_sp])
                             if s_id > 0:
                                 per_node_raw_by_loc[loc_i].append((s_id, q_s, q_v, raw_sp_cpu[k_sp]))
@@ -510,29 +505,25 @@ class RetrieveCycleMixin:
                                     cued_doc_lists[loc_i].append(doc_idx)
 
                     if self.enable_penalty:
-                        # Optional contextual topic-mismatch and lexical-only distractor penalty
+                        # Optional topic-cluster mismatch and lexical-only distractor penalty
                         probs_np = np.stack([contexts[i].macro_cluster_probs for i in active_local], axis=0).astype(np.float32)
                         probs_kb = torch.from_numpy(probs_np.T).to(self.device)
                         doc_cluster_prob = probs_kb[self.clusterer.doc_cluster_ids_t]
                         rel_cluster_prob = doc_cluster_prob / probs_kb.max(dim=0, keepdim=True).values.clamp(min=1e-6)
 
-                        top_gist_floor = torch.topk(gist_align, k=min(20, n_docs), dim=0).values[-1:, :]
-                        gist_deficit = torch.clamp(top_gist_floor - gist_align, min=0.0)
                         macro_deficit = torch.clamp(0.25 - rel_cluster_prob, min=0.0) / 0.25
-
                         lexical_excess = torch.clamp(bm25_active - best_dense, min=0.0)
 
                         suppression_tensor = torch.tensor(
                             [supp_weights[i] for i in active_local], dtype=torch.float32, device=self.device
                         ).unsqueeze(0)
                         penalty_nd = suppression_tensor * (
-                            0.60 * gist_deficit * (0.40 + 0.60 * bm25_active)
-                            + 0.32 * lexical_excess * (1.0 - 0.75 * rel_cluster_prob)
-                            + 0.08 * macro_deficit * bm25_active
+                            self.w_lex * lexical_excess * (1.0 - 0.75 * rel_cluster_prob)
+                            + self.w_macro * macro_deficit * bm25_active
                         )
 
                         for loc_i, orig_i in enumerate(active_local):
-                            if trap_docs[orig_i]:
+                            if self.enable_trap_penalty and trap_docs[orig_i]:
                                 trap_vecs = self.indexer.doc_embs_t[trap_docs[orig_i]]
                                 trap_sim = torch.matmul(self.indexer.doc_embs_t, trap_vecs.T).max(dim=1).values
                                 penalty_nd[:, loc_i] += 0.25 * supp_weights[orig_i] * torch.clamp(trap_sim - 0.78, min=0.0) / 0.22
@@ -730,7 +721,6 @@ class RetrieveCycleMixin:
                 for loc_i in continuing_locs:
                     orig_i = active_local[loc_i]
                     pl = plans[orig_i]
-                    ctx = contexts[orig_i]
                     net_q = net_sub[loc_i]
                     raw_q = raw_sub[loc_i]
                     top30 = top30_by_loc[loc_i]
@@ -901,7 +891,7 @@ class RetrieveCycleMixin:
                         q_st = w0 * batch_q_vecs[orig_i] + (1.0 - w0) * q_perp
                     cont_dense_vecs[orig_i] = (q_st / max(1e-6, float(np.linalg.norm(q_st)))).astype(np.float32)
 
-                    if self.enable_penalty:
+                    if self.enable_penalty and self.enable_trap_penalty:
                         for d_idx in top30[6:25]:
                             p_ents = set(self.indexer.doc_body_ents[d_idx]) | set(self.indexer.doc_title_ents[d_idx])
                             if (

@@ -1,0 +1,43 @@
+{
+  "hardware": "CUDA GPU (Tesla T4)",
+  "corpus_stats": {
+    "dataset": "MuSiQue-Full",
+    "seed": 42,
+    "samples": 1000,
+    "unique_passages": 10347,
+    "total_sentences": 36942,
+    "bm25_vocab_size": 53130,
+    "graph_valid_entities": 9676,
+    "graph_w_ep_nnz": 49921,
+    "graph_w_pe_nnz": 49921,
+    "num_macro_clusters": 36,
+    "embed_model": "BAAI/bge-base-en-v1.5",
+    "gist_removed": true,
+    "hardware": "CUDA GPU (Tesla T4)"
+  },
+  "timings_seconds": {
+    "dataset_load_s": 2.984,
+    "sentence_split_and_entity_s": 0.827,
+    "biencoder_load_s": 16.972,
+    "doc_encoding_s": 51.403,
+    "sent_encoding_s": 42.977,
+    "query_encoding_s": 0.661,
+    "stage1_graph_bm25_index_s": 2.535,
+    "stage2_clustering_s": 0.111,
+    "ent_display_cache_s": 0.591,
+    "total_pure_indexing_s": 98.444,
+    "save_index_s": 1.891,
+    "reload_verify_s": 1.569
+  },
+  "throughput": {
+    "docs_per_sec_pure_indexing": 105.11,
+    "docs_per_sec_encoding": 201.29,
+    "sents_per_sec_encoding": 859.58
+  },
+  "artifact": {
+    "filename": "biorag_musique_index.pt",
+    "size_mb": 157.62,
+    "kaggle_kernel_source": "hongtrnghiu/biorag-stage1-indexing-musique",
+    "kaggle_mount_path": "/kaggle/input/biorag-stage1-indexing-musique/biorag_musique_index.pt"
+  }
+}

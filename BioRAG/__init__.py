@@ -9,11 +9,16 @@ from .stage1_indexing import (
 )
 from .stage2_clustering import MacroContextClusterer
 from .stage3_decompose import (
+    DECOMPOSE_SYSTEM_PROMPT,
+    FEW_SHOT_DAG_EXAMPLES,
     DAGPlanV32,
     DAGSubGoal,
+    LLMQuestionDecomposer,
     build_dag_plan_v32,
     instantiate_dag_template,
-    peel_one_atomic_v32,
+    load_decomposed_plans,
+    parse_llm_dag_response,
+    save_decomposed_plans,
 )
 from .stage4_retrieve_cycle import NeuralSpanBinderBeam2, RetrieveCycleMixin
 from .stage5_rerank import (
@@ -47,10 +52,13 @@ from .types import (
 __all__ = [
     "BioInspiredRAGV32",
     "ContextStateV2",
+    "DECOMPOSE_SYSTEM_PROMPT",
     "DAGPlanV32",
     "DAGSubGoal",
+    "FEW_SHOT_DAG_EXAMPLES",
     "GraphPassageIndexer",
     "InhibitoryGateV2",
+    "LLMQuestionDecomposer",
     "NeuralSpanBinderBeam2",
     "Passage",
     "QAExample",
@@ -74,12 +82,14 @@ __all__ = [
     "extract_passage_entities",
     "instantiate_dag_template",
     "load_2wiki_subset",
+    "load_decomposed_plans",
     "load_hotpotqa_subset",
     "load_musique_subset",
     "main",
     "normalize_answer",
-    "peel_one_atomic_v32",
+    "parse_llm_dag_response",
     "run_v32_benchmark_suite",
+    "save_decomposed_plans",
     "score_v32_traces",
     "split_passage_sentences",
     "tokenize_bm25",

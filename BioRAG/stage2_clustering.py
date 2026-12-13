@@ -1,4 +1,4 @@
-"""Stage 2: Clustering (unsupervised topic clustering and coarse passage gist vectors)."""
+"""Stage 2: Clustering (unsupervised spherical k-means topic clustering)."""
 
 from __future__ import annotations
 
@@ -12,9 +12,8 @@ from .types import ContextStateV2
 
 class MacroContextClusterer:
     """
-    Groups corpus passages into unsupervised spherical k-means topic clusters and builds
-    coarse gist vectors (`0.65 * doc_embedding + 0.35 * cluster_centroid`) for optional
-    context-mismatch gating.
+    Groups corpus passages into unsupervised spherical k-means topic clusters and computes
+    query-to-cluster probability distributions for optional context-mismatch gating.
     """
 
     COMP_CUES = (
@@ -35,10 +34,9 @@ class MacroContextClusterer:
         self.seed = seed
         self.centroids_t: Optional[torch.Tensor] = None
         self.doc_cluster_ids_t: Optional[torch.Tensor] = None
-        self.doc_gist_embs_t: Optional[torch.Tensor] = None
 
     def fit_unsupervised_macro_fields(self, doc_embs_t: torch.Tensor, num_iters: int = 18) -> None:
-        """Fit spherical k-means centroids over document embeddings and compute coarse gist vectors."""
+        """Fit spherical k-means topic centroids over document embeddings and assign passage cluster IDs."""
         num_docs, _ = doc_embs_t.shape
         num_clusters = min(self.num_macro_clusters, max(2, num_docs // 20))
         rng_generator = torch.Generator(device="cpu")
@@ -58,13 +56,9 @@ class MacroContextClusterer:
 
             final_sims = torch.matmul(doc_embs_t, centroids.T)
             final_assignments = torch.argmax(final_sims, dim=1)
-            # Blend each passage embedding with its assigned topic centroid to form a coarse gist vector.
-            coarse_gist = 0.65 * doc_embs_t + 0.35 * centroids[final_assignments]
-            coarse_gist = coarse_gist / torch.norm(coarse_gist, dim=1, keepdim=True).clamp(min=1e-6)
 
         self.centroids_t = centroids
         self.doc_cluster_ids_t = final_assignments
-        self.doc_gist_embs_t = coarse_gist
 
     @classmethod
     def infer_reasoning_regime(cls, question: str, enable_ach_switch: bool = True) -> str:

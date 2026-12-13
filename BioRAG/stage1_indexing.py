@@ -7,7 +7,7 @@ import json
 import math
 import random
 import time
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 import torch
@@ -22,6 +22,10 @@ from .types import (
     split_passage_sentences,
     tokenize_bm25,
 )
+
+if TYPE_CHECKING:
+    from .stage2_clustering import MacroContextClusterer
+    from .types import ContextStateV2, InhibitoryGateV2
 
 class GraphPassageIndexer:
     """
@@ -278,7 +282,7 @@ class GraphPassageIndexer:
         enable_dg_sentence: bool = False,
         enable_vip_disinhibition: bool = False,
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, List[bool]]:
-        assert self.doc_embs_t is not None and clusterer.doc_gist_embs_t is not None and clusterer.doc_cluster_ids_t is not None
+        assert self.doc_embs_t is not None and clusterer.doc_cluster_ids_t is not None
         bsz = len(gates)
         n_docs = len(self.passages)
 
@@ -317,13 +321,6 @@ class GraphPassageIndexer:
                 max_c_prob = probs_kb.max(dim=0, keepdim=True).values.clamp(min=1e-6)
                 rel_c_prob = doc_c_prob / max_c_prob
 
-                gist_align = torch.max(
-                    torch.matmul(clusterer.doc_gist_embs_t, q0_t.T),
-                    torch.matmul(clusterer.doc_gist_embs_t, q_t.T),
-                )
-                k_env = min(20, n_docs)
-                top_gist_floor = torch.topk(gist_align, k=k_env, dim=0).values[-1:, :]
-                gist_deficit = torch.clamp(top_gist_floor - gist_align, min=0.0)
                 macro_deficit = torch.clamp(0.25 - rel_c_prob, min=0.0) / 0.25
 
                 best_dense = torch.max(sem_nd, torch.matmul(self.doc_embs_t, q0_t.T))
@@ -333,8 +330,7 @@ class GraphPassageIndexer:
                     [g.suppression_weight for g in gates], dtype=torch.float32, device=self.device
                 ).unsqueeze(0)
                 penalty_nd = lam_vec * (
-                    0.60 * gist_deficit * (0.40 + 0.60 * bm25_nd)
-                    + 0.32 * lex_excess * (1.0 - 0.75 * rel_c_prob)
+                    0.32 * lex_excess * (1.0 - 0.75 * rel_c_prob)
                     + 0.08 * macro_deficit * bm25_nd
                 )
 

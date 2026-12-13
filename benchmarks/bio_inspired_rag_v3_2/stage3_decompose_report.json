@@ -1,0 +1,319 @@
+{
+  "hardware": "2x Tesla T4",
+  "model": "Qwen/Qwen2.5-14B-Instruct",
+  "timings": {
+    "dataset_load_s": 2.772,
+    "model_load_s": 252.36,
+    "decompose_total_s": 13176.64,
+    "decompose_ms_per_query": 13176.64
+  },
+  "llm_parse_stats": {
+    "total_questions": 1000,
+    "unique_questions": 933,
+    "valid_json_count": 918,
+    "valid_json_pct": 98.39
+  },
+  "split_stats": {
+    "overall": {
+      "count": 1000,
+      "decomposed_pct": 97.0,
+      "ge2_roots_pct": 15.8,
+      "ge3_nodes_pct": 58.1,
+      "ge4_nodes_pct": 27.1,
+      "avg_nodes": 2.89,
+      "avg_layers": 2.63,
+      "avg_recommended_cycles": 2.9
+    },
+    "2hop": {
+      "count": 267,
+      "decomposed_pct": 95.51,
+      "ge2_roots_pct": 1.5,
+      "ge3_nodes_pct": 12.73,
+      "ge4_nodes_pct": 1.5,
+      "avg_nodes": 2.1,
+      "avg_layers": 2.07,
+      "avg_recommended_cycles": 2.16
+    },
+    "3hop1": {
+      "count": 205,
+      "decomposed_pct": 99.51,
+      "ge2_roots_pct": 5.85,
+      "ge3_nodes_pct": 77.56,
+      "ge4_nodes_pct": 18.54,
+      "avg_nodes": 3.02,
+      "avg_layers": 2.9,
+      "avg_recommended_cycles": 3.01
+    },
+    "3hop2": {
+      "count": 61,
+      "decomposed_pct": 96.72,
+      "ge2_roots_pct": 57.38,
+      "ge3_nodes_pct": 73.77,
+      "ge4_nodes_pct": 31.15,
+      "avg_nodes": 3.2,
+      "avg_layers": 2.25,
+      "avg_recommended_cycles": 3.08
+    },
+    "4hop1": {
+      "count": 166,
+      "decomposed_pct": 99.4,
+      "ge2_roots_pct": 7.23,
+      "ge3_nodes_pct": 93.98,
+      "ge4_nodes_pct": 65.06,
+      "avg_nodes": 3.67,
+      "avg_layers": 3.49,
+      "avg_recommended_cycles": 3.64
+    },
+    "4hop2": {
+      "count": 44,
+      "decomposed_pct": 95.45,
+      "ge2_roots_pct": 68.18,
+      "ge3_nodes_pct": 93.18,
+      "ge4_nodes_pct": 68.18,
+      "avg_nodes": 3.68,
+      "avg_layers": 2.73,
+      "avg_recommended_cycles": 3.7
+    },
+    "4hop3": {
+      "count": 57,
+      "decomposed_pct": 87.72,
+      "ge2_roots_pct": 70.18,
+      "ge3_nodes_pct": 82.46,
+      "ge4_nodes_pct": 64.91,
+      "avg_nodes": 3.6,
+      "avg_layers": 2.67,
+      "avg_recommended_cycles": 3.72
+    },
+    "unanswerable": {
+      "count": 200,
+      "decomposed_pct": 97.5,
+      "ge2_roots_pct": 12.5,
+      "ge3_nodes_pct": 49.5,
+      "ge4_nodes_pct": 17.5,
+      "avg_nodes": 2.69,
+      "avg_layers": 2.46,
+      "avg_recommended_cycles": 2.69
+    }
+  },
+  "sample_dags": [
+    {
+      "subtopology": "2hop",
+      "qid": "musique_2hop__108336_772156",
+      "question": "Where did the creator of the Allegory of Isabella d'Este's Coronation die?",
+      "plan": {
+        "is_decomposed": true,
+        "is_dual_branch_comp": false,
+        "nodes": [
+          {
+            "slot_id": 1,
+            "template": "Who created the Allegory of Isabella d'Este's Coronation?",
+            "depends_on": [],
+            "layer": 1
+          },
+          {
+            "slot_id": 2,
+            "template": "Where did [SLOT_1] die?",
+            "depends_on": [
+              1
+            ],
+            "layer": 2
+          }
+        ],
+        "num_layers": 2,
+        "is_direct_comp": false,
+        "is_deep_fallback": false,
+        "dual_c1_queries": [],
+        "dual_entities": [
+          "",
+          ""
+        ],
+        "dual_role": "",
+        "dual_attr_hint": ""
+      }
+    },
+    {
+      "subtopology": "3hop1",
+      "qid": "musique_3hop1__512574_42197_18397",
+      "question": "Where did the arguer that Oleg Lomakin's country of citizenship had become an imperialist power declare he would intervene in the Korean conflict?",
+      "plan": {
+        "is_decomposed": true,
+        "is_dual_branch_comp": false,
+        "nodes": [
+          {
+            "slot_id": 1,
+            "template": "Who argued that Oleg Lomakin's country of citizenship had become an imperialist power?",
+            "depends_on": [],
+            "layer": 1
+          },
+          {
+            "slot_id": 2,
+            "template": "Where did [SLOT_1] declare he would intervene in the Korean conflict?",
+            "depends_on": [
+              1
+            ],
+            "layer": 2
+          }
+        ],
+        "num_layers": 2,
+        "is_direct_comp": false,
+        "is_deep_fallback": false,
+        "dual_c1_queries": [],
+        "dual_entities": [
+          "",
+          ""
+        ],
+        "dual_role": "",
+        "dual_attr_hint": ""
+      }
+    },
+    {
+      "subtopology": "4hop1",
+      "qid": "musique_4hop1__344155_765799_282674_759393",
+      "question": "What is the capital of the county that shares a border with the county where KRSU is licensed to broadcast?",
+      "plan": {
+        "is_decomposed": true,
+        "is_dual_branch_comp": false,
+        "nodes": [
+          {
+            "slot_id": 1,
+            "template": "What county is KRSU licensed to broadcast in?",
+            "depends_on": [],
+            "layer": 1
+          },
+          {
+            "slot_id": 2,
+            "template": "What counties share a border with [SLOT_1]?",
+            "depends_on": [
+              1
+            ],
+            "layer": 2
+          },
+          {
+            "slot_id": 3,
+            "template": "What is the capital of one of the counties that share a border with [SLOT_1]?",
+            "depends_on": [
+              1,
+              2
+            ],
+            "layer": 3
+          }
+        ],
+        "num_layers": 3,
+        "is_direct_comp": false,
+        "is_deep_fallback": false,
+        "dual_c1_queries": [],
+        "dual_entities": [
+          "",
+          ""
+        ],
+        "dual_role": "",
+        "dual_attr_hint": ""
+      }
+    },
+    {
+      "subtopology": "4hop2",
+      "qid": "musique_4hop2__161602_426860_88460_126088",
+      "question": "Who was in charge in the country that is the natural boundary between the country that hosted the tournament and the country where That Dam is located?",
+      "plan": {
+        "is_decomposed": true,
+        "is_dual_branch_comp": false,
+        "nodes": [
+          {
+            "slot_id": 1,
+            "template": "In which country is 'That Dam' located?",
+            "depends_on": [],
+            "layer": 1
+          },
+          {
+            "slot_id": 2,
+            "template": "Which country hosted the tournament?",
+            "depends_on": [],
+            "layer": 1
+          },
+          {
+            "slot_id": 3,
+            "template": "What is the natural boundary between [SLOT_2] and [SLOT_1]?",
+            "depends_on": [
+              1,
+              2
+            ],
+            "layer": 2
+          },
+          {
+            "slot_id": 4,
+            "template": "Who was in charge in [SLOT_3]?",
+            "depends_on": [
+              3
+            ],
+            "layer": 3
+          }
+        ],
+        "num_layers": 3,
+        "is_direct_comp": false,
+        "is_deep_fallback": false,
+        "dual_c1_queries": [],
+        "dual_entities": [
+          "",
+          ""
+        ],
+        "dual_role": "",
+        "dual_attr_hint": ""
+      }
+    },
+    {
+      "subtopology": "4hop3",
+      "qid": "musique_4hop3__524186_219173_638950_72134",
+      "question": "When did the city where Greenwood Laboratory School is located become capitol of the state where the screenwriter of The Poor Boob was born?",
+      "plan": {
+        "is_decomposed": true,
+        "is_dual_branch_comp": false,
+        "nodes": [
+          {
+            "slot_id": 1,
+            "template": "Who is the screenwriter of The Poor Boob?",
+            "depends_on": [],
+            "layer": 1
+          },
+          {
+            "slot_id": 2,
+            "template": "What state was [SLOT_1] born in?",
+            "depends_on": [
+              1
+            ],
+            "layer": 2
+          },
+          {
+            "slot_id": 3,
+            "template": "What city is Greenwood Laboratory School located in?",
+            "depends_on": [],
+            "layer": 1
+          },
+          {
+            "slot_id": 4,
+            "template": "When did [SLOT_3] become the capital of [SLOT_2]?",
+            "depends_on": [
+              2,
+              3
+            ],
+            "layer": 3
+          }
+        ],
+        "num_layers": 3,
+        "is_direct_comp": false,
+        "is_deep_fallback": false,
+        "dual_c1_queries": [],
+        "dual_entities": [
+          "",
+          ""
+        ],
+        "dual_role": "",
+        "dual_attr_hint": ""
+      }
+    }
+  ],
+  "artifact": {
+    "filename": "musique_stage3_decomposed_dags.json",
+    "size_kb": 1352.29,
+    "kaggle_kernel_source": "hongtrnghiu/biorag-stage3-decompose-musique"
+  }
+}

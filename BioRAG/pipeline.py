@@ -26,6 +26,7 @@ from .stage5_rerank import RerankMixin, aggregate_metrics, score_v32_traces
 from .types import (
     _PAREN_DISAMBIG_RE,
     Passage,
+    QAExample,
     RetrievalTraceV32,
     StaticShapeBiEncoder,
     StaticShapeCrossEncoder,
@@ -41,8 +42,8 @@ class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
     """
     Bio-RAG v3.2 5-Stage Multi-Hop Retrieval Pipeline:
       - Stage 1 (Indexing): Passage/sentence embeddings, sparse BM25, and Entity <-> Passage graph.
-      - Stage 2 (Clustering): Unsupervised spherical k-means topic clustering and gist vectors.
-      - Stage 3 (Decompose): Rule-based innermost-first multi-root DAG subquery planner.
+      - Stage 2 (Clustering): Unsupervised spherical k-means topic clustering.
+      - Stage 3 (Decompose): Few-shot LLM multi-root DAG subquery planner (`LLMQuestionDecomposer`).
       - Stage 4 (Retrieve Cycle): Multi-cycle hybrid retrieval, graph PPR, and Beam-2 span binding.
       - Stage 5 (Rerank): Bridge-aware diverse selection and all-subgoal cross-encoder reranking.
     """
@@ -54,6 +55,9 @@ class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
         pure_subquery_only: bool = True,
         enable_penalty: bool = True,
         enable_boost: bool = True,
+        enable_trap_penalty: bool = True,
+        w_lex: float = 0.32,
+        w_macro: float = 0.08,
         num_macro_clusters: int = 48,
         suppression_weight: float = 0.45,
     ):
@@ -62,6 +66,9 @@ class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
         self.pure_subquery_only = pure_subquery_only
         self.enable_penalty = enable_penalty
         self.enable_boost = enable_boost
+        self.enable_trap_penalty = enable_trap_penalty
+        self.w_lex = float(w_lex)
+        self.w_macro = float(w_macro)
         self.suppression_weight = suppression_weight if enable_penalty else 0.0
         self.clusterer = MacroContextClusterer(num_macro_clusters=num_macro_clusters)
         self.indexer = GraphPassageIndexer(device=self.device, mode="graph")
@@ -101,6 +108,187 @@ class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
                 norm_entity = normalize_answer(match_text)
                 if norm_entity and len(norm_entity) >= 3 and norm_entity not in self.ent_display:
                     self.ent_display[norm_entity] = match_text.strip()
+
+    def save_index(
+        self,
+        cache_path: str | Path,
+        examples: Optional[List[QAExample]] = None,
+        q_embs: Optional[np.ndarray] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> Path:
+        """Save the full Stage 1 (embeddings, BM25, entity graph) and Stage 2 (clusters) index for fast reuse."""
+        assert self.indexer.doc_embs_np is not None and self.clusterer.centroids_t is not None
+        out_file = Path(cache_path)
+        out_file.parent.mkdir(parents=True, exist_ok=True)
+
+        def _pack_sparse(tensor: Optional[torch.Tensor]) -> Optional[Dict[str, Any]]:
+            if tensor is None:
+                return None
+            coalesced = tensor.coalesce().cpu()
+            return {
+                "indices": coalesced.indices().to(torch.int32),
+                "values": coalesced.values().to(torch.float32),
+                "size": tuple(coalesced.size()),
+            }
+
+        passages_payload = [
+            {
+                "doc_id": p.doc_id,
+                "title": p.title,
+                "text": p.text,
+                "env_id": p.env_id,
+                "valid_envs": sorted(p.valid_envs),
+                "source_qid": p.source_qid,
+            }
+            for p in self.indexer.passages
+        ]
+
+        examples_payload = None
+        if examples is not None:
+            examples_payload = [
+                {
+                    "qid": ex.qid,
+                    "dataset": ex.dataset,
+                    "env_id": ex.env_id,
+                    "question": ex.question,
+                    "answers": list(ex.answers),
+                    "is_answerable": bool(ex.is_answerable),
+                    "question_type": ex.question_type,
+                    "num_hops": int(ex.num_hops),
+                    "gold_doc_ids": sorted(ex.gold_doc_ids),
+                }
+                for ex in examples
+            ]
+
+        payload: Dict[str, Any] = {
+            "format_version": "biorag_stage12_v32_nogist",
+            "metadata": metadata or {},
+            "passages": passages_payload,
+            "examples": examples_payload,
+            "doc_embs_np": self.indexer.doc_embs_np.astype(np.float32),
+            "sent_embs_fp16": self.indexer.sent_embs_np.astype(np.float16) if self.indexer.sent_embs_np is not None else None,
+            "q_embs_np": q_embs.astype(np.float32) if q_embs is not None else None,
+            "doc_sent_spans": self.indexer.doc_sent_spans,
+            "sent_entities": self.indexer.sent_entities,
+            "passage_sentences": self.passage_sentences,
+            "vocab": self.indexer.vocab,
+            "token_idf": self.indexer.token_idf,
+            "bm25_sparse": _pack_sparse(self.indexer.bm25_doc_term_t),
+            "ent_to_idx": self.indexer.ent_to_idx,
+            "idx_to_ent": self.indexer.idx_to_ent,
+            "ent_idf": self.indexer.ent_idf,
+            "doc_title_ents": self.indexer.doc_title_ents,
+            "doc_body_ents": self.indexer.doc_body_ents,
+            "ent_to_title_docs": dict(self.indexer.ent_to_title_docs),
+            "W_ep_sparse": _pack_sparse(self.indexer.W_ep_t),
+            "W_pe_sparse": _pack_sparse(self.indexer.W_pe_t),
+            "cluster_centroids": self.clusterer.centroids_t.detach().cpu().numpy().astype(np.float32),
+            "doc_cluster_ids": self.clusterer.doc_cluster_ids_t.detach().cpu().numpy().astype(np.int64)
+            if self.clusterer.doc_cluster_ids_t is not None
+            else None,
+            "num_macro_clusters": self.clusterer.num_macro_clusters,
+            "cluster_temperature": self.clusterer.temperature,
+            "ent_display": self.ent_display,
+        }
+        torch.save(payload, out_file)
+        return out_file
+
+    def load_index(self, cache_path: str | Path) -> Dict[str, Any]:
+        """Restore a saved Stage 1+2 index onto `self.device` and return optional `(examples, q_embs, metadata)`."""
+        from collections import defaultdict as _defaultdict
+
+        payload = torch.load(Path(cache_path), map_location="cpu", weights_only=False)
+
+        def _unpack_sparse(spec: Optional[Dict[str, Any]]) -> Optional[torch.Tensor]:
+            if spec is None:
+                return None
+            return torch.sparse_coo_tensor(
+                spec["indices"].to(dtype=torch.long, device=self.device),
+                spec["values"].to(dtype=torch.float32, device=self.device),
+                spec["size"],
+                device=self.device,
+            ).coalesce()
+
+        passages = [
+            Passage(
+                doc_id=item["doc_id"],
+                title=item["title"],
+                text=item["text"],
+                env_id=item["env_id"],
+                valid_envs=set(item["valid_envs"]),
+                source_qid=item.get("source_qid", ""),
+            )
+            for item in payload["passages"]
+        ]
+
+        idx = self.indexer
+        idx.passages = passages
+        idx.doc_id_to_idx = {p.doc_id: i for i, p in enumerate(passages)}
+        idx.doc_embs_np = np.asarray(payload["doc_embs_np"], dtype=np.float32)
+        idx.doc_embs_t = torch.from_numpy(idx.doc_embs_np).to(self.device, dtype=torch.float32)
+
+        sent_embs_fp16 = payload.get("sent_embs_fp16")
+        if sent_embs_fp16 is not None:
+            idx.sent_embs_np = np.asarray(sent_embs_fp16, dtype=np.float16)
+            idx.doc_sent_spans = [tuple(span) for span in payload["doc_sent_spans"]]
+            idx.sent_entities = payload["sent_entities"]
+            idx.sent_embs_t = torch.from_numpy(idx.sent_embs_np).to(self.device, dtype=torch.float16)
+            sent_parent_doc_ids = np.empty(len(idx.sent_embs_np), dtype=np.int64)
+            for doc_i, (s0, s1) in enumerate(idx.doc_sent_spans):
+                sent_parent_doc_ids[s0:s1] = doc_i
+            idx.sent_doc_idx_t = torch.from_numpy(sent_parent_doc_ids).to(self.device, dtype=torch.long)
+        else:
+            idx.sent_embs_np = None
+            idx.sent_embs_t = None
+            idx.sent_doc_idx_t = None
+            idx.doc_sent_spans = []
+            idx.sent_entities = []
+
+        idx.vocab = payload["vocab"]
+        idx.token_idf = np.asarray(payload["token_idf"], dtype=np.float32)
+        idx.bm25_doc_term_t = _unpack_sparse(payload["bm25_sparse"])
+        idx.ent_to_idx = payload["ent_to_idx"]
+        idx.idx_to_ent = payload["idx_to_ent"]
+        idx.ent_idf = np.asarray(payload["ent_idf"], dtype=np.float32)
+        idx.doc_title_ents = payload["doc_title_ents"]
+        idx.doc_body_ents = payload["doc_body_ents"]
+        idx.ent_to_title_docs = _defaultdict(list, payload["ent_to_title_docs"])
+        idx.W_ep_t = _unpack_sparse(payload["W_ep_sparse"])
+        idx.W_pe_t = _unpack_sparse(payload["W_pe_sparse"])
+
+        self.clusterer.num_macro_clusters = int(payload.get("num_macro_clusters", self.clusterer.num_macro_clusters))
+        self.clusterer.temperature = float(payload.get("cluster_temperature", self.clusterer.temperature))
+        self.clusterer.centroids_t = torch.from_numpy(np.asarray(payload["cluster_centroids"], dtype=np.float32)).to(self.device)
+        if payload.get("doc_cluster_ids") is not None:
+            self.clusterer.doc_cluster_ids_t = torch.from_numpy(np.asarray(payload["doc_cluster_ids"], dtype=np.int64)).to(self.device)
+        else:
+            self.clusterer.doc_cluster_ids_t = None
+
+        self.passage_sentences = payload.get("passage_sentences", [])
+        self.ent_display = dict(payload.get("ent_display", {}))
+
+        examples = None
+        if payload.get("examples") is not None:
+            examples = [
+                QAExample(
+                    qid=item["qid"],
+                    dataset=item["dataset"],
+                    env_id=item["env_id"],
+                    question=item["question"],
+                    answers=list(item["answers"]),
+                    is_answerable=bool(item["is_answerable"]),
+                    question_type=item["question_type"],
+                    num_hops=int(item["num_hops"]),
+                    gold_doc_ids=set(item["gold_doc_ids"]),
+                )
+                for item in payload["examples"]
+            ]
+
+        return {
+            "examples": examples,
+            "q_embs": payload.get("q_embs_np"),
+            "metadata": payload.get("metadata", {}),
+        }
 
 
 def _macro_summary(ds_map: Dict[str, Dict[str, float]]) -> Dict[str, float]:
@@ -241,6 +429,8 @@ def run_v32_benchmark_suite(
         eng.indexer.bm25_doc_term_t = None
         eng.indexer.W_ep_t = None
         eng.indexer.W_pe_t = None
+        eng.clusterer.centroids_t = None
+        eng.clusterer.doc_cluster_ids_t = None
         open_engines[ds_name] = eng
         if graph_device.type == "cuda":
             torch.cuda.empty_cache()
@@ -265,6 +455,8 @@ def run_v32_benchmark_suite(
     p_eng.indexer.bm25_doc_term_t = None
     p_eng.indexer.W_ep_t = None
     p_eng.indexer.W_pe_t = None
+    p_eng.clusterer.centroids_t = None
+    p_eng.clusterer.doc_cluster_ids_t = None
     del embedder
     del span_binder
     gc.collect()
