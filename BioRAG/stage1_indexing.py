@@ -513,14 +513,25 @@ def load_2wiki_subset(registry: Dict[str, Passage], max_samples: int = 1000, see
     return examples, list(ds_corpus_map.values())
 
 
-def load_musique_subset(registry: Dict[str, Passage], max_samples: int = 1000, unanswerable_ratio: float = 0.20, seed: int = 42) -> Tuple[List[QAExample], List[Passage]]:
-    from huggingface_hub import hf_hub_download
-
+def load_musique_subset(
+    registry: Dict[str, Passage],
+    max_samples: int = 1000,
+    unanswerable_ratio: float = 0.20,
+    seed: int = 42,
+    local_path: Optional[str] = None,
+) -> Tuple[List[QAExample], List[Passage]]:
+    """Sample a hop-stratified MuSiQue subset. `local_path` points to any MuSiQue-format JSONL (e.g. a train split);
+    by default the official MuSiQue-Full dev file is downloaded."""
     rng = random.Random(seed)
-    try:
-        jl_path = hf_hub_download("bdsaglam/musique", "musique_full_v1.0_dev.jsonl", repo_type="dataset", local_dir="/tmp/hf_bio_rag")
-    except Exception:
-        jl_path = hf_hub_download("dgslibisey/MuSiQue", "musique_ans_v1.0_dev.jsonl", repo_type="dataset", local_dir="/tmp/hf_bio_rag")
+    if local_path is not None:
+        jl_path = local_path
+    else:
+        from huggingface_hub import hf_hub_download
+
+        try:
+            jl_path = hf_hub_download("bdsaglam/musique", "musique_full_v1.0_dev.jsonl", repo_type="dataset", local_dir="/tmp/hf_bio_rag")
+        except Exception:
+            jl_path = hf_hub_download("dgslibisey/MuSiQue", "musique_ans_v1.0_dev.jsonl", repo_type="dataset", local_dir="/tmp/hf_bio_rag")
 
     answerable_by_hop: Dict[int, List[Dict[str, Any]]] = defaultdict(list)
     unanswerable_rows: List[Dict[str, Any]] = []

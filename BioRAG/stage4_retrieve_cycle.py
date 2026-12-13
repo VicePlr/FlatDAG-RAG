@@ -19,6 +19,7 @@ from .types import (
     RetrievalTraceV32,
     ScoredPassage,
     VerifiedSubQueryV32,
+    _xla_mark_step,
     extract_passage_entities,
     normalize_answer,
     tokenize_bm25,
@@ -363,10 +364,15 @@ class RetrieveCycleMixin:
             t_batch0 = time.perf_counter()
             contexts = self.clusterer.encode_situation_batch(batch_qs, batch_q_vecs, self.device, enable_ach_switch=False)
 
-            plans: List[DAGPlanV32] = [
-                build_dag_plan_v32(q_str, max_nodes=(5 if self.enable_v32_4hop_dag else 4))
-                for q_str in batch_qs
-            ]
+            # Stage 3: rule-based planner by default, or a learned decomposer when one is attached
+            decomposer = getattr(self, "decomposer", None)
+            if decomposer is not None:
+                plans: List[DAGPlanV32] = decomposer.plan_batch(batch_qs)
+            else:
+                plans = [
+                    build_dag_plan_v32(q_str, max_nodes=(5 if self.enable_v32_4hop_dag else 4))
+                    for q_str in batch_qs
+                ]
 
             # Active DAG sub-queries for Cycle 1 (ALL Layer-1 root nodes in parallel!)
             # Per query `i`: list of `(slot_id, query_str, query_vec, conf_weight, alpha_c1)`

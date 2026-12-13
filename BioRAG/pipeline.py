@@ -56,6 +56,7 @@ class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
         enable_boost: bool = True,
         num_macro_clusters: int = 48,
         suppression_weight: float = 0.45,
+        decomposer: Optional[Any] = None,
     ):
         self.device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.enable_v32_4hop_dag = enable_v32_4hop_dag
@@ -67,6 +68,8 @@ class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
         self.indexer = GraphPassageIndexer(device=self.device, mode="graph")
         self.ent_display: Dict[str, str] = {}
         self.passage_sentences: List[List[str]] = []
+        # Optional learned Stage-3 decomposer exposing `plan_batch(questions) -> List[DAGPlanV32]`
+        self.decomposer = decomposer
 
     def index_corpus(
         self,
@@ -122,9 +125,17 @@ def run_v32_benchmark_suite(
     span_reader_model_name: str = "deepset/roberta-base-squad2",
     seed: int = 42,
     output_dir: str = "./bio_rag_v3_2_results",
+    decomposer_path: Optional[str] = None,
+    arrow_style: str = "whatis",
 ) -> Dict[str, Any]:
     nn_device, nn_dtype, use_xla, graph_device, hw_desc = detect_accelerators()
     print(f"[Bio-RAG v3.2 4-Hop DAG Suite] Hardware={hw_desc}", flush=True)
+    decomposer = None
+    if decomposer_path:
+        from .learned_decompose import LearnedDecomposer
+
+        decomposer = LearnedDecomposer(decomposer_path, device=nn_device, arrow_style=arrow_style)
+        print(f"[Bio-RAG v3.2] Learned Stage-3 decomposer: {decomposer_path} (arrow_style={arrow_style})", flush=True)
 
     registry: Dict[str, Passage] = {}
     hp_exs, hp_corpus = load_hotpotqa_subset(registry, max_samples=samples_per_dataset, seed=seed)
@@ -204,7 +215,7 @@ def run_v32_benchmark_suite(
     for ds_name, exs in dataset_examples.items():
         ds_corp = dataset_corpora[ds_name]
         sub_doc, sub_sent, sub_spans, sub_sents_e, sub_psents = _slice_corpus_sentences(ds_corp)
-        eng = BioInspiredRAGV32(device=graph_device, enable_v32_4hop_dag=True, num_macro_clusters=36)
+        eng = BioInspiredRAGV32(device=graph_device, enable_v32_4hop_dag=True, num_macro_clusters=36, decomposer=decomposer)
         eng.index_corpus(ds_corp, sub_doc, sub_sent, sub_spans, sub_sents_e, sub_psents)
         print(f"\n--- [Open-Corpus v3.2 4-Hop DAG] {ds_name} ({len(ds_corp):,} docs) ---", flush=True)
 
@@ -246,8 +257,8 @@ def run_v32_benchmark_suite(
             torch.cuda.empty_cache()
 
     # PART B: Pooled 26,311-Doc Stress Corpus
-    print(f"\n--- [Pooled 26,311-Doc Stress v3.2 4-Hop DAG] ---", flush=True)
-    p_eng = BioInspiredRAGV32(device=graph_device, enable_v32_4hop_dag=True, num_macro_clusters=56)
+    print("\n--- [Pooled 26,311-Doc Stress v3.2 4-Hop DAG] ---", flush=True)
+    p_eng = BioInspiredRAGV32(device=graph_device, enable_v32_4hop_dag=True, num_macro_clusters=56, decomposer=decomposer)
     p_eng.index_corpus(pooled_corpus, pooled_embs, pooled_sent_embs_fp16, global_sent_spans, global_sent_ents, global_passage_sents)
     pooled_traces_cache: Dict[str, List[RetrievalTraceV32]] = {}
 
@@ -339,7 +350,7 @@ def run_v32_benchmark_suite(
         "reranker_model": reranker_model_name,
         "span_reader_model": span_reader_model_name,
         "samples_per_dataset": samples_per_dataset,
-        "zero_label_leakage_verified": True,
+        "stage3_decomposer": decomposer_path or "rule_based_regex",
         "v3_2_dag_decomposition_stats": dag_stats,
         "corpus_sizes_unique_passages": corpus_sizes,
         "open_corpus_ablation": open_ablation,
@@ -357,5 +368,13 @@ def main() -> None:
     parser.add_argument("--samples_per_dataset", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output_dir", type=str, default="./bio_rag_v3_2_results")
+    parser.add_argument("--decomposer_path", type=str, default=None, help="Fine-tuned seq2seq decomposer; default uses the rule-based planner.")
+    parser.add_argument("--arrow_style", type=str, default="whatis", choices=["whatis", "concat"])
     args = parser.parse_args()
-    run_v32_benchmark_suite(samples_per_dataset=args.samples_per_dataset, seed=args.seed, output_dir=args.output_dir)
+    run_v32_benchmark_suite(
+        samples_per_dataset=args.samples_per_dataset,
+        seed=args.seed,
+        output_dir=args.output_dir,
+        decomposer_path=args.decomposer_path,
+        arrow_style=args.arrow_style,
+    )

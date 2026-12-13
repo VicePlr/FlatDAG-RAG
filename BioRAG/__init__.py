@@ -1,5 +1,6 @@
 """BioRAG v3.2 Modular 5-Stage Package (Indexing -> Clustering -> Decompose -> Retrieve Cycle -> Rerank)."""
 
+from .learned_decompose import LearnedDecomposer, steps_to_plan
 from .pipeline import BioInspiredRAGV32, main, run_v32_benchmark_suite
 from .stage1_indexing import (
     GraphPassageIndexer,
@@ -37,6 +38,7 @@ from .types import (
     StaticShapeCrossEncoder,
     VerifiedSubQueryV32,
     _xla_mark_step,
+    canonical_passage_hash,
     detect_accelerators,
     extract_passage_entities,
     normalize_answer,
@@ -51,6 +53,7 @@ __all__ = [
     "DAGSubGoal",
     "GraphPassageIndexer",
     "InhibitoryGateV2",
+    "LearnedDecomposer",
     "NeuralSpanBinderBeam2",
     "Passage",
     "QAExample",
@@ -67,6 +70,7 @@ __all__ = [
     "_xla_mark_step",
     "aggregate_metrics",
     "build_dag_plan_v32",
+    "canonical_passage_hash",
     "compute_mrr",
     "compute_ndcg_at_k",
     "compute_support_metrics",
@@ -82,5 +86,6 @@ __all__ = [
     "run_v32_benchmark_suite",
     "score_v32_traces",
     "split_passage_sentences",
+    "steps_to_plan",
     "tokenize_bm25",
 ]
