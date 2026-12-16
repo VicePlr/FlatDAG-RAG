@@ -46,7 +46,7 @@ def compute_exact_match(prediction: str, gold_answers: List[str]) -> float:
 
 
 def compute_contain_acc(prediction: str, gold_answers: List[str]) -> float:
-    """Compute normalized substring containment accuracy (used by LinearRAG & HyperSU)."""
+    """Compute normalized substring containment accuracy (used by LinearRAG)."""
     norm_pred = normalize_answer(prediction)
     if not norm_pred:
         return 0.0
