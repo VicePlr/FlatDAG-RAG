@@ -32,6 +32,7 @@ from .stage5_rerank import (
 from .stage6_llm_judge import (
     LLMReaderJudge,
     aggregate_qa_metrics,
+    compute_contain_acc,
     compute_exact_match,
     compute_token_f1,
     evaluate_cached_retrieval_with_llm_judge,
@@ -87,6 +88,7 @@ __all__ = [
     "aggregate_metrics",
     "aggregate_qa_metrics",
     "build_dag_plan_v32",
+    "compute_contain_acc",
     "compute_exact_match",
     "compute_mrr",
     "compute_ndcg_at_k",

@@ -45,6 +45,14 @@ def compute_exact_match(prediction: str, gold_answers: List[str]) -> float:
     return max((1.0 if norm_pred == normalize_answer(g) else 0.0 for g in gold_answers), default=0.0)
 
 
+def compute_contain_acc(prediction: str, gold_answers: List[str]) -> float:
+    """Compute normalized substring containment accuracy (used by LinearRAG & HyperSU)."""
+    norm_pred = normalize_answer(prediction)
+    if not norm_pred:
+        return 0.0
+    return max((1.0 if normalize_answer(g) and normalize_answer(g) in norm_pred else 0.0 for g in gold_answers), default=0.0)
+
+
 def compute_token_f1(prediction: str, gold_answers: List[str]) -> float:
     """Compute maximum normalized token-level F1 against a list of gold answers."""
     def _single_f1(pred: str, gold: str) -> float:
@@ -263,6 +271,7 @@ def aggregate_qa_metrics(records: List[Dict[str, Any]]) -> Dict[str, float]:
     return {
         "Answer EM (%)": _pct(ans_recs, "answer_em"),
         "Token F1 (%)": _pct(ans_recs, "token_f1"),
+        "Contain-Acc (%)": _pct(ans_recs, "contain_acc"),
         "LLM-Acc Answerable (%)": _pct(ans_recs, "llm_acc"),
         "LLM-Acc All (%)": _pct(records, "llm_acc"),
         "Unanswerable Abstain Acc (%)": _pct(unans_recs, "llm_acc"),
@@ -352,10 +361,12 @@ def evaluate_cached_retrieval_with_llm_judge(
         if it["is_answerable"]:
             em = compute_exact_match(pred, it["answers"])
             f1 = compute_token_f1(pred, it["answers"])
+            c_acc = compute_contain_acc(pred, it["answers"])
             tp, fp, fn = 0, (1 if pred_unans else 0), 0
         else:
             em = 1.0 if pred_unans else 0.0
             f1 = em
+            c_acc = em
             tp, fp, fn = (1 if pred_unans else 0), 0, (0 if pred_unans else 1)
 
         records.append({
@@ -367,6 +378,7 @@ def evaluate_cached_retrieval_with_llm_judge(
             "gold_answers": it["answers"],
             "answer_em": em,
             "token_f1": f1,
+            "contain_acc": c_acc,
             "llm_acc": llm_acc,
             "qa_abstain_tp": tp,
             "qa_abstain_fp": fp,
@@ -418,10 +430,12 @@ def evaluate_qa_with_llm_judge(
         if ex.is_answerable:
             em = compute_exact_match(pred, ex.answers)
             f1 = compute_token_f1(pred, ex.answers)
+            c_acc = compute_contain_acc(pred, ex.answers)
             tp, fp, fn = 0, (1 if pred_unans else 0), 0
         else:
             em = 1.0 if pred_unans else 0.0
             f1 = em
+            c_acc = em
             tp, fp, fn = (1 if pred_unans else 0), 0, (0 if pred_unans else 1)
 
         subtopo = ex.qid.replace("musique_", "").split("__")[0] if ex.is_answerable else "unanswerable"
@@ -434,6 +448,7 @@ def evaluate_qa_with_llm_judge(
             "gold_answers": ex.answers,
             "answer_em": em,
             "token_f1": f1,
+            "contain_acc": c_acc,
             "llm_acc": llm_acc,
             "qa_abstain_tp": tp,
             "qa_abstain_fp": fp,
