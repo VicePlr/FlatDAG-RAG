@@ -60,6 +60,8 @@ class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
         w_macro: float = 0.08,
         num_macro_clusters: int = 48,
         suppression_weight: float = 0.45,
+        enable_ppr: bool = True,
+        strict_one_node_per_cycle: bool = False,
     ):
         self.device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.enable_v32_4hop_dag = enable_v32_4hop_dag
@@ -70,6 +72,8 @@ class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
         self.w_lex = float(w_lex)
         self.w_macro = float(w_macro)
         self.suppression_weight = suppression_weight if enable_penalty else 0.0
+        self.enable_ppr = bool(enable_ppr)
+        self.strict_one_node_per_cycle = bool(strict_one_node_per_cycle)
         self.clusterer = MacroContextClusterer(num_macro_clusters=num_macro_clusters)
         self.indexer = GraphPassageIndexer(device=self.device, mode="graph")
         self.ent_display: Dict[str, str] = {}
@@ -289,6 +293,45 @@ class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
             "q_embs": payload.get("q_embs_np"),
             "metadata": payload.get("metadata", {}),
         }
+
+
+class BioRAGProMax(BioInspiredRAGV32):
+    """
+    BioRAG-ProMax: Graph-Free, Strictly 1-DAG-Node-Per-Cycle Multi-Hop Pipeline.
+    Combines Stage 3 LLM-DAG decomposition with pure hybrid retrieval (BGE-base + Sentence MaxSim + BM25),
+    strictly 1 DAG node per retrieval cycle, Beam-2 span binding, and Stage 5 Cross-Encoder reranking,
+    eliminating bipartite entity-graph construction and PPR score dilution.
+    """
+
+    def __init__(
+        self,
+        device: Optional[torch.device] = None,
+        enable_v32_4hop_dag: bool = True,
+        pure_subquery_only: bool = True,
+        enable_penalty: bool = True,
+        enable_boost: bool = True,
+        enable_trap_penalty: bool = True,
+        w_lex: float = 0.32,
+        w_macro: float = 0.08,
+        num_macro_clusters: int = 48,
+        suppression_weight: float = 0.45,
+        enable_ppr: bool = False,
+        strict_one_node_per_cycle: bool = True,
+    ):
+        super().__init__(
+            device=device,
+            enable_v32_4hop_dag=enable_v32_4hop_dag,
+            pure_subquery_only=pure_subquery_only,
+            enable_penalty=enable_penalty,
+            enable_boost=enable_boost,
+            enable_trap_penalty=enable_trap_penalty,
+            w_lex=w_lex,
+            w_macro=w_macro,
+            num_macro_clusters=num_macro_clusters,
+            suppression_weight=suppression_weight,
+            enable_ppr=enable_ppr,
+            strict_one_node_per_cycle=strict_one_node_per_cycle,
+        )
 
 
 def _macro_summary(ds_map: Dict[str, Dict[str, float]]) -> Dict[str, float]:

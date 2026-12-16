@@ -387,6 +387,8 @@ class RetrieveCycleMixin:
             for i, pl in enumerate(plans):
                 if pl.is_decomposed:
                     roots = pl.non_final_root_nodes
+                    if getattr(self, "strict_one_node_per_cycle", False):
+                        roots = roots[:1]
                     for rn in roots:
                         c1_encode_meta.append((i, rn.slot_id, rn.template, self._anchor_specificity_alpha(rn.template)))
                         c1_encode_strs.append(rn.template)
@@ -559,7 +561,7 @@ class RetrieveCycleMixin:
                         zero_hop = ((1.0 - damping_alpha) + damping_alpha * last_dangling) * seed_norm
                         graph_flow = torch.clamp(pagerank_scores - zero_hop, min=0.0)
                         graph_flow_norm = graph_flow / graph_flow.max(dim=0, keepdim=True).values.clamp(min=1e-8)
-                        graph_net_nd = 0.82 * flat_net_nd + 0.18 * graph_flow_norm
+                        graph_net_nd = (0.82 * flat_net_nd + 0.18 * graph_flow_norm) if getattr(self, "enable_ppr", True) else flat_net_nd.clone()
 
                         if cycle == 1:
                             top5_f = torch.topk(flat_net_nd, k=min(5, n_docs), dim=0).indices.cpu().numpy()
@@ -637,7 +639,7 @@ class RetrieveCycleMixin:
                         active_mask[orig_i] = False
                         continue
 
-                    target_cycles = pl.recommended_cycles(max_possible_cycles, enable_4hop=self.enable_v32_4hop_dag)
+                    target_cycles = min(max_possible_cycles, len(pl.nodes)) if (getattr(self, "strict_one_node_per_cycle", False) and pl.is_decomposed) else pl.recommended_cycles(max_possible_cycles, enable_4hop=self.enable_v32_4hop_dag)
                     if cycle >= target_cycles or len(top30_by_loc[loc_i]) < 3:
                         active_mask[orig_i] = False
                         continue
@@ -839,13 +841,30 @@ class RetrieveCycleMixin:
                                     last_bound_ans, last_bound_conf, last_bound_src = fb_disp, 0.62, new_front_doc
                                     newly_bound_any = True
 
-                        # Instantiate any unexecuted DAG node whose `depends_on` slots are ALL bound!
-                        if pl.is_decomposed and newly_bound_any:
+                        # Instantiate next DAG node(s) whose `depends_on` slots are ALL bound!
+                        strict_one = getattr(self, "strict_one_node_per_cycle", False)
+                        if pl.is_decomposed and (newly_bound_any or strict_one):
                             final_sid = pl.nodes[-1].slot_id
+                            scheduled_here = 0
                             for n_cand in pl.nodes:
-                                if n_cand.slot_id in executed_slots[orig_i] or not n_cand.depends_on:
+                                if n_cand.slot_id in executed_slots[orig_i]:
                                     continue
-                                if all(d_id in slot_bindings[orig_i] for d_id in n_cand.depends_on):
+                                if (not strict_one) and (not n_cand.depends_on):
+                                    continue
+                                if not n_cand.depends_on:
+                                    q_p = n_cand.template
+                                    q_s = None
+                                    eff_sid = n_cand.slot_id if n_cand.slot_id != final_sid else -final_sid
+                                    if n_cand.slot_id == final_sid:
+                                        executed_slots[orig_i].add(n_cand.slot_id)
+                                    next_specs_to_encode.append(
+                                        (orig_i, eff_sid, q_p, 1.0, self._anchor_specificity_alpha(q_p), "", -1, True)
+                                    )
+                                    newly_bound_any = True
+                                    scheduled_here += 1
+                                    if strict_one and scheduled_here >= 1:
+                                        break
+                                elif all(d_id in slot_bindings[orig_i] for d_id in n_cand.depends_on):
                                     q_p = instantiate_dag_template(n_cand.template, slot_bindings[orig_i], use_secondary=False)
                                     q_s = instantiate_dag_template(n_cand.template, slot_bindings[orig_i], use_secondary=True)
                                     if q_p:
@@ -864,6 +883,10 @@ class RetrieveCycleMixin:
                                             next_specs_to_encode.append(
                                                 (orig_i, eff_sid, q_s, 0.85 * c_dep, 0.70, ans_dep, src_dep, False)
                                             )
+                                        newly_bound_any = True
+                                        scheduled_here += 1
+                                        if strict_one and scheduled_here >= 1:
+                                            break
 
                     if not chosen_ents and not newly_bound_any:
                         active_mask[orig_i] = False
