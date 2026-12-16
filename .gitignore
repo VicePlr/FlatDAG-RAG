@@ -11,7 +11,7 @@ __pycache__/
 .DS_Store
 
 # Local datasets, model weights, index artifacts & raw Kaggle logs
-results/
+/results/
 dataset/
 import/
 model/
