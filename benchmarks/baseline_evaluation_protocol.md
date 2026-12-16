@@ -1,6 +1,6 @@
 # Baseline Evaluation Protocol & Implementation Rules
 
-This guide defines the mandatory standards for adding, running, and comparing any baseline against **Bio-RAG** in this repository.
+This guide defines the mandatory standards for adding, running, and comparing any baseline against **FlatDAG-RAG** in this repository.
 
 ---
 
@@ -16,9 +16,9 @@ Every baseline must be evaluated on the **exact same dataset, corpus, and neural
 
 | Component | Standardized Backbone / Setting | Notes |
 | :--- | :--- | :--- |
-| **Dataset & Corpus** | **MuSiQue-Full Open-Corpus** (`seed = 42`, `10,347` unique passages, `800 Answerable + 200 Unanswerable`) | Shared across all baselines and Bio-RAG |
+| **Dataset & Corpus** | **MuSiQue-Full Open-Corpus** (`seed = 42`, `10,347` unique passages, `800 Answerable + 200 Unanswerable`) | Shared across all baselines and FlatDAG-RAG |
 | **Bi-Encoder (Dense)** | `BAAI/bge-base-en-v1.5` | If a paper's official default differs (e.g. LinearRAG's `all-mpnet-base-v2`), label it explicitly in the table and also run with `BGE-base` when comparing pure architecture |
-| **Cross-Encoder (Optional)** | `BAAI/bge-reranker-base` (`max_length = 256`) | Used for single-shot rerank baselines (`Dense+CE`, `Hybrid+CE`), `G³RAG +CE Seed`, and Bio-RAG Stage 5 |
+| **Cross-Encoder (Optional)** | `BAAI/bge-reranker-base` (`max_length = 256`) | Used for single-shot rerank baselines (`Dense+CE`, `Hybrid+CE`), `G³RAG +CE Seed`, and FlatDAG-RAG Stage 5 |
 | **Stage 6 Reader & Judge** | `Qwen/Qwen2.5-14B-Instruct` (4-bit NF4, brief 1–3 sentence CoT, `max_new_tokens = 160`, **Top-5 passages**) | Reuses each baseline's saved Top-20 retrieval cache JSON |
 
 ---

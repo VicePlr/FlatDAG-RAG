@@ -1,6 +1,6 @@
 # Retrieval Baselines (MuSiQue-Full Open-Corpus)
 
-Each subfolder contains the standalone runner for one baseline evaluated against **Bio-RAG v3.2** on the exact same MuSiQue-Full Open-Corpus (`10,347` passages, `800 Answerable + 200 Unanswerable`, `seed=42`).
+Each subfolder contains the standalone runner for one baseline evaluated against **FlatDAG-RAG v3.2** on the exact same MuSiQue-Full Open-Corpus (`10,347` passages, `800 Answerable + 200 Unanswerable`, `seed=42`).
 
 | Folder | Runner Script | Method | Saved Results |
 | :--- | :--- | :--- | :--- |

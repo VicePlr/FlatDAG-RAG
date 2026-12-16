@@ -47,7 +47,7 @@ This survey audits **8 state-of-the-art non-agentic multi-hop / Graph RAG papers
 | **No Decomposition — Raw Query Embedding (Dense)** | **5 / 8 (63%)** | **HippoRAG 2** (`NV-Embed-v2` query-to-triple matching + `Llama-3.3-70B` triple filter), **GFM-RAG** (`all-mpnet-base-v2` query embedding + entity linking), **SiReRAG** (dense cosine similarity), **KET-RAG** (dense similarity to KG/keyword nodes), **G³RAG** (dense seeds + LLM seed filter) |
 | **No Decomposition — Query NER / Entity Linking** | **2 / 8 (25%)** | **HippoRAG** (`GPT-3.5-turbo-1106` LLM NER), **LinearRAG** (`spaCy en_core_web_trf` NER + query embedding) |
 | **Offline Pseudo-Queries (Not Query Decomposition)** | **1 / 8 (13%)** | **HopRAG** (`GPT-4o-mini` generates pseudo-queries on *corpus edges* offline; raw query guides online BFS edge selection) |
-| **Explicit Dependency-DAG Sub-Question Decomposition** | **0 / 8 (0%)** | None of the 8 surveyed non-agentic papers decompose queries into a multi-layer dependency DAG with intermediate slot binding (this is unique to **Bio-RAG Stage 3**). |
+| **Explicit Dependency-DAG Sub-Question Decomposition** | **0 / 8 (0%)** | None of the 8 surveyed non-agentic papers decompose queries into a multi-layer dependency DAG with intermediate slot binding (this is unique to **FlatDAG-RAG Stage 3**). |
 
 ---
 

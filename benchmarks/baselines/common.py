@@ -14,8 +14,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from BioRAG import (
-    BioInspiredRAGV32,
+from FlatDAG import (
+    FlatDAGPipeline,
     StaticShapeCrossEncoder,
     aggregate_metrics,
     compute_mrr,
@@ -29,7 +29,7 @@ def load_cached_musique_index(index_path: str | Path, device: str | None = None)
     """Load the cached Stage 1+2 MuSiQue-Full index (`biorag_musique_index.pt`)."""
     nn_device, nn_dtype, use_xla, graph_device, hw_desc = detect_accelerators()
     target_device = device or graph_device
-    eng = BioInspiredRAGV32(
+    eng = FlatDAGPipeline(
         device=target_device,
         enable_v32_4hop_dag=True,
         pure_subquery_only=True,

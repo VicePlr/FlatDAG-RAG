@@ -1,4 +1,4 @@
-# Kaggle Reusable Notebook Outputs Guide (Bio-RAG & Baselines)
+# Kaggle Reusable Notebook Outputs Guide (FlatDAG-RAG & Baselines)
 
 This guide lists every persistent Kaggle kernel under account **`hongtrnghiu`** whose saved outputs can be mounted directly via `kernel_sources` in new Kaggle notebooks — eliminating redundant indexing, LLM decomposition, and retrieval runs.
 
@@ -17,14 +17,14 @@ This guide lists every persistent Kaggle kernel under account **`hongtrnghiu`** 
 ### B. Reusable Top-20 Retrieval Caches (Mount Directly for Any Stage 6 LLM Reader/Judge)
 | Kernel Slug & Link | Output File | System Cached | Retrieval Score (`All@5` / `All@20`) |
 | :--- | :--- | :--- | :---: |
-| [`hongtrnghiu/biorag-llm-dag-retrieval-cache-musique`](https://www.kaggle.com/code/hongtrnghiu/biorag-llm-dag-retrieval-cache-musique) | `biorag_llm_dag_retrieved_top20_musique.json` | **Full Bio-RAG LLM-DAG (`+CA1-CE`)** | `35.38%` / `60.00%` |
-| [`hongtrnghiu/biorag-oracle-dag-retrieval-cache-musique`](https://www.kaggle.com/code/hongtrnghiu/biorag-oracle-dag-retrieval-cache-musique) | `biorag_oracle_dag_retrieved_top20_musique.json` | **Oracle-DAG Bio-RAG (`+CA1-CE`)** | `39.00%` / `62.88%` |
+| [`hongtrnghiu/biorag-llm-dag-retrieval-cache-musique`](https://www.kaggle.com/code/hongtrnghiu/biorag-llm-dag-retrieval-cache-musique) | `biorag_llm_dag_retrieved_top20_musique.json` | **Full FlatDAG-RAG LLM-DAG (`+CA1-CE`)** | `35.38%` / `60.00%` |
+| [`hongtrnghiu/biorag-oracle-dag-retrieval-cache-musique`](https://www.kaggle.com/code/hongtrnghiu/biorag-oracle-dag-retrieval-cache-musique) | `biorag_oracle_dag_retrieved_top20_musique.json` | **Oracle-DAG FlatDAG-RAG (`+CA1-CE`)** | `39.00%` / `62.88%` |
 | [`hongtrnghiu/linearrag-retrieval-cache-musique`](https://www.kaggle.com/code/hongtrnghiu/linearrag-retrieval-cache-musique) | `linearrag_retrieved_top20_musique.json` | **Official LinearRAG** (`all-mpnet-base-v2` + `en_core_web_trf`) | `17.25%` / `34.38%` |
 
 ### C. Completed Evaluation & Analysis Kernels (Reference Outputs)
 | Kernel Slug & Link | Output File | Purpose |
 | :--- | :--- | :--- |
-| [`hongtrnghiu/biorag-llm-dag-stage6-qwen14b-musique`](https://www.kaggle.com/code/hongtrnghiu/biorag-llm-dag-stage6-qwen14b-musique) | `v3_2_llm_dag_stage6_qwen14b_musique.json` | Stage 6 `Qwen/Qwen2.5-14B-Instruct` (CoT) QA & Judge for Bio-RAG (`30.38%` LLM-Acc Ans) |
+| [`hongtrnghiu/biorag-llm-dag-stage6-qwen14b-musique`](https://www.kaggle.com/code/hongtrnghiu/biorag-llm-dag-stage6-qwen14b-musique) | `v3_2_llm_dag_stage6_qwen14b_musique.json` | Stage 6 `Qwen/Qwen2.5-14B-Instruct` (CoT) QA & Judge for FlatDAG-RAG (`30.38%` LLM-Acc Ans) |
 | [`hongtrnghiu/biorag-oracle-stage6-qwen14b-musique`](https://www.kaggle.com/code/hongtrnghiu/biorag-oracle-stage6-qwen14b-musique) | `v3_2_oracle_dag_stage6_qwen14b_musique.json` | Stage 6 `Qwen/Qwen2.5-14B-Instruct` (CoT) QA & Judge for Oracle-DAG (`30.63%` LLM-Acc Ans) |
 | [`hongtrnghiu/linearrag-stage6-qwen14b-musique`](https://www.kaggle.com/code/hongtrnghiu/linearrag-stage6-qwen14b-musique) | `linearrag_stage6_qwen14b_musique.json` | Stage 6 `Qwen/Qwen2.5-14B-Instruct` (CoT) QA & Judge for LinearRAG (`17.75%` LLM-Acc Ans) |
 | [`hongtrnghiu/biorag-stage4-penalty-sweep-musique`](https://www.kaggle.com/code/hongtrnghiu/biorag-stage4-penalty-sweep-musique) | `stage4_penalty_weight_sweep_musique.json` | 16-config Stage 4 `w_lex` / `w_macro` penalty weight sweep (0-CE) |
@@ -57,12 +57,12 @@ This guide lists every persistent Kaggle kernel under account **`hongtrnghiu`** 
 ### Step 2: Load Cached Index + Stage 3 DAGs (for Stage 4/5 Experiments)
 ```python
 from pathlib import Path
-from BioRAG import BioInspiredRAGV32, load_decomposed_plans
+from FlatDAG-RAG import FlatDAGPipeline, load_decomposed_plans
 
 idx_path = next(Path("/kaggle/input").rglob("biorag_musique_index.pt"))
 dag_path = next(Path("/kaggle/input").rglob("musique_stage3_decomposed_dags.json"))
 
-eng = BioInspiredRAGV32(device="cuda", enable_v32_4hop_dag=True, pure_subquery_only=True,
+eng = FlatDAGPipeline(device="cuda", enable_v32_4hop_dag=True, pure_subquery_only=True,
                         enable_penalty=False, enable_boost=False, enable_trap_penalty=False)
 loaded = eng.load_index(idx_path)
 ms_exs, q_embs = loaded["examples"], loaded["q_embs"]
@@ -72,7 +72,7 @@ plans = load_decomposed_plans(dag_path)
 ### Step 3: Load Cached Top-20 Retrieval Output (for New Stage 6 Readers/Judges)
 ```python
 from pathlib import Path
-from BioRAG import LLMReaderJudge, evaluate_cached_retrieval_with_llm_judge
+from FlatDAG-RAG import LLMReaderJudge, evaluate_cached_retrieval_with_llm_judge
 
 cache_path = next(Path("/kaggle/input").rglob("biorag_llm_dag_retrieved_top20_musique.json"))
 judge = LLMReaderJudge(model_name="Qwen/Qwen2.5-14B-Instruct", load_in_4bit=True)

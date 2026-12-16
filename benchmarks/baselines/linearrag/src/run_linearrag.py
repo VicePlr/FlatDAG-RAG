@@ -14,7 +14,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 from common import save_baseline_result, score_baseline_rankings
-from BioRAG import load_musique_subset
+from FlatDAG import load_musique_subset
 from LinearRAG.config import LinearRAGConfig
 from LinearRAG.LinearRAG import LinearRAG
 

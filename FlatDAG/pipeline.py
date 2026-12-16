@@ -1,4 +1,4 @@
-"""Bio-RAG v3.2 Orchestrator combining Stages 1-5 and benchmark runner."""
+"""FlatDAG Orchestrator combining Stages 1-5 and benchmark runner."""
 
 from __future__ import annotations
 
@@ -38,13 +38,13 @@ from .types import (
 )
 
 
-class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
+class FlatDAGPipeline(RetrieveCycleMixin, RerankMixin):
     """
-    Bio-RAG v3.2 5-Stage Multi-Hop Retrieval Pipeline:
-      - Stage 1 (Indexing): Passage/sentence embeddings, sparse BM25, and Entity <-> Passage graph.
+    FlatDAG 5-Stage Multi-Hop Retrieval Pipeline:
+      - Stage 1 (Indexing): Passage/sentence embeddings, sparse BM25, and optional Entity <-> Passage graph.
       - Stage 2 (Clustering): Unsupervised spherical k-means topic clustering.
       - Stage 3 (Decompose): Few-shot LLM multi-root DAG subquery planner (`LLMQuestionDecomposer`).
-      - Stage 4 (Retrieve Cycle): Multi-cycle hybrid retrieval, graph PPR, and Beam-2 span binding.
+      - Stage 4 (Retrieve Cycle): Multi-cycle hybrid retrieval, optional graph propagation, and Beam-2 span binding.
       - Stage 5 (Rerank): Bridge-aware diverse selection and all-subgoal cross-encoder reranking.
     """
 
@@ -295,9 +295,9 @@ class BioInspiredRAGV32(RetrieveCycleMixin, RerankMixin):
         }
 
 
-class BioRAGProMax(BioInspiredRAGV32):
+class FlatDAGProMax(FlatDAGPipeline):
     """
-    BioRAG-ProMax: Graph-Free, Strictly 1-DAG-Node-Per-Cycle Multi-Hop Pipeline.
+    FlatDAG (Default / ProMax): Graph-Free, Strictly 1-DAG-Node-Per-Cycle Multi-Hop Pipeline.
     Combines Stage 3 LLM-DAG decomposition with pure hybrid retrieval (BGE-base + Sentence MaxSim + BM25),
     strictly 1 DAG node per retrieval cycle, Beam-2 span binding, and Stage 5 Cross-Encoder reranking,
     eliminating bipartite entity-graph construction and PPR score dilution.
@@ -334,6 +334,12 @@ class BioRAGProMax(BioInspiredRAGV32):
         )
 
 
+# Default & backward-compatibility aliases
+FlatDAG = FlatDAGProMax
+BioInspiredRAGV32 = FlatDAGPipeline
+BioRAGProMax = FlatDAGProMax
+
+
 def _macro_summary(ds_map: Dict[str, Dict[str, float]]) -> Dict[str, float]:
     keys = list(ds_map["HotpotQA"].keys())
     return {
@@ -355,7 +361,7 @@ def run_v32_benchmark_suite(
     output_dir: str = "./bio_rag_v3_2_results",
 ) -> Dict[str, Any]:
     nn_device, nn_dtype, use_xla, graph_device, hw_desc = detect_accelerators()
-    print(f"[Bio-RAG v3.2 4-Hop DAG Suite] Hardware={hw_desc}", flush=True)
+    print(f"[FlatDAG 4-Hop DAG Suite] Hardware={hw_desc}", flush=True)
 
     registry: Dict[str, Passage] = {}
     hp_exs, hp_corpus = load_hotpotqa_subset(registry, max_samples=samples_per_dataset, seed=seed)
@@ -398,9 +404,9 @@ def run_v32_benchmark_suite(
     ).astype(np.float16)
     if torch.cuda.is_available():
         torch.cuda.synchronize()
-    print(f"[Bio-RAG v3.2] Encoded {len(pooled_corpus):,} docs + {len(all_sent_texts):,} sentences in {time.perf_counter() - t_enc:.2f}s", flush=True)
+    print(f"[FlatDAG] Encoded {len(pooled_corpus):,} docs + {len(all_sent_texts):,} sentences in {time.perf_counter() - t_enc:.2f}s", flush=True)
 
-    print(f"[Bio-RAG v3.2] Loading Beam-2 Extractive Span Binder ({span_reader_model_name})...", flush=True)
+    print(f"[FlatDAG] Loading Beam-2 Extractive Span Binder ({span_reader_model_name})...", flush=True)
     span_binder = NeuralSpanBinderBeam2(
         model_name=span_reader_model_name, nn_device=nn_device, nn_dtype=nn_dtype, use_xla=use_xla
     )
@@ -429,13 +435,13 @@ def run_v32_benchmark_suite(
     dag_stats: Dict[str, Any] = {}
 
     open_traces_cache: Dict[str, List[RetrievalTraceV32]] = {}
-    open_engines: Dict[str, BioInspiredRAGV32] = {}
+    open_engines: Dict[str, FlatDAGPipeline] = {}
 
     # PART A: Open-Corpus v3.2 4-Hop DAG Retrieval (0-Cross-Encoder)
     for ds_name, exs in dataset_examples.items():
         ds_corp = dataset_corpora[ds_name]
         sub_doc, sub_sent, sub_spans, sub_sents_e, sub_psents = _slice_corpus_sentences(ds_corp)
-        eng = BioInspiredRAGV32(device=graph_device, enable_v32_4hop_dag=True, num_macro_clusters=36)
+        eng = FlatDAGPipeline(device=graph_device, enable_v32_4hop_dag=True, num_macro_clusters=36)
         eng.index_corpus(ds_corp, sub_doc, sub_sent, sub_spans, sub_sents_e, sub_psents)
         print(f"\n--- [Open-Corpus v3.2 4-Hop DAG] {ds_name} ({len(ds_corp):,} docs) ---", flush=True)
 
@@ -480,7 +486,7 @@ def run_v32_benchmark_suite(
 
     # PART B: Pooled 26,311-Doc Stress Corpus
     print(f"\n--- [Pooled 26,311-Doc Stress v3.2 4-Hop DAG] ---", flush=True)
-    p_eng = BioInspiredRAGV32(device=graph_device, enable_v32_4hop_dag=True, num_macro_clusters=56)
+    p_eng = FlatDAGPipeline(device=graph_device, enable_v32_4hop_dag=True, num_macro_clusters=56)
     p_eng.index_corpus(pooled_corpus, pooled_embs, pooled_sent_embs_fp16, global_sent_spans, global_sent_ents, global_passage_sents)
     pooled_traces_cache: Dict[str, List[RetrievalTraceV32]] = {}
 
@@ -558,7 +564,7 @@ def run_v32_benchmark_suite(
     for v in variants:
         open_ablation[v]["Macro-Average"] = _macro_summary(open_ablation[v])
 
-    print("\n================ FINAL BIO-RAG V3.2 SUMMARY ================", flush=True)
+    print("\n================ FINAL FLATDAG SUMMARY ================", flush=True)
     for v in variants:
         mo, mp = open_ablation[v]["Macro-Average"], pooled_ablation[v]["Macro-Average"]
         print(f"==> [{v}] OPEN Macro All@5/20 = {mo['All@5 (%)']}% / {mo['All@20 (%)']}% | POOLED Macro All@5/20 = {mp['All@5 (%)']}% / {mp['All@20 (%)']}%", flush=True)
@@ -588,7 +594,7 @@ def run_v32_benchmark_suite(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate Bio-RAG v3.2 (5-Stage Multi-Hop DAG Retrieval Pipeline).")
+    parser = argparse.ArgumentParser(description="Evaluate FlatDAG (Modular Multi-Hop DAG Retrieval Pipeline).")
     parser.add_argument("--samples_per_dataset", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output_dir", type=str, default="./bio_rag_v3_2_results")

@@ -24,7 +24,7 @@ from common import (
     save_baseline_result,
     score_baseline_rankings,
 )
-from BioRAG import StaticShapeCrossEncoder
+from FlatDAG import StaticShapeCrossEncoder
 
 
 def build_g3_transition_matrix(

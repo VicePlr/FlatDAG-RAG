@@ -1,6 +1,6 @@
-"""BioRAG v3.2 Modular 6-Stage Package (Indexing -> Clustering -> Decompose -> Retrieve Cycle -> Rerank -> LLM Judge)."""
+"""FlatDAG Modular 6-Stage Package (Indexing -> Clustering -> Decompose -> Retrieve Cycle -> Rerank -> LLM Judge)."""
 
-from .pipeline import BioInspiredRAGV32, BioRAGProMax, main, run_v32_benchmark_suite
+from .pipeline import BioInspiredRAGV32, BioRAGProMax, FlatDAG, FlatDAGPipeline, FlatDAGProMax, main, run_v32_benchmark_suite
 from .stage1_indexing import (
     GraphPassageIndexer,
     load_2wiki_subset,
@@ -63,6 +63,9 @@ from .types import (
 __all__ = [
     "BioInspiredRAGV32",
     "BioRAGProMax",
+    "FlatDAG",
+    "FlatDAGPipeline",
+    "FlatDAGProMax",
     "ContextStateV2",
     "DECOMPOSE_SYSTEM_PROMPT",
     "DAGPlanV32",

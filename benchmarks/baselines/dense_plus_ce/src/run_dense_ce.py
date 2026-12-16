@@ -17,7 +17,7 @@ from common import (
     score_baseline_rankings,
     top_k_indices_per_query,
 )
-from BioRAG import StaticShapeCrossEncoder
+from FlatDAG import StaticShapeCrossEncoder
 
 
 def main() -> None:
