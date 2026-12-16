@@ -13,9 +13,9 @@ Without calling any generative LLM during indexing or retrieval, **Full Bio-RAG 
 | **[`bio_inspired_rag_v3_2.py`](./bio_inspired_rag_v3_2.py)** | **Primary Entrypoint — Full Bio-RAG v3.2 (`4-Hop Multi-Root DAG + Uncapped Crisp CA1`)**. Contains `BioInspiredRAGV32`, `build_dag_plan_v32` (`BA44/45` Multi-Root DAG decomposer), `NeuralSpanBinderBeam2` (`dlPFC` Beam-2 Top-3 SQuAD-2.0 span binder), Multi-Hop Gram-Schmidt `mPFC` controller, Frontier-Seeded `CA3` PPR, and Uncapped Crisp `CA1` + Protected Subiculum readout. |
 | [`bio_inspired_rag_v3_1.py`](./bio_inspired_rag_v3_1.py) | Hardware-agnostic static-shape encoders (`StaticShapeBiEncoder`, `StaticShapeCrossEncoder`, `detect_accelerators` supporting **CUDA FP16**, **CPU**, and **TPU v5e XLA BF16**) required by `v3.2`. |
 | [`bio_inspired_rag_v2.py`](./bio_inspired_rag_v2.py) | Core hippocampal memory substrates (`VentralHippocampusV2`, `DorsalHippocampusV2` with `DG` sentence granules + `CA3` bipartite entity-passage graph, `Passage`, `QAExample`, `dACC` abstention metrics, and zero-leakage Open-Corpus loaders) required by `v3.2`. |
-| [`benchmarks/bio_inspired_rag_v3_2/bio_rag_results_table.html`](./benchmarks/bio_inspired_rag_v3_2/bio_rag_results_table.html) | **Interactive Dark-Themed `MuSiQue` Benchmark Dashboard** (`Full Bio-RAG v3.2` vs. `Official LinearRAG` across `Overall`, `2hop`, `3hop1`, `3hop2`, `4hop1`, `4hop2`, `4hop3`). |
-| [`benchmarks/bio_inspired_rag_v3_2/bio_rag_v3_2_results.json`](./benchmarks/bio_inspired_rag_v3_2/bio_rag_v3_2_results.json) | Raw verified Tesla T4 GPU evaluation metrics and real solved `3-Hop` / `4-Hop` DAG traces for `Bio-RAG v3.2`. |
-| [`benchmarks/bio_inspired_rag_v3_2/linearrag_musique_comparison.json`](./benchmarks/bio_inspired_rag_v3_2/linearrag_musique_comparison.json) | Head-to-head `MuSiQue-Full` Open-Corpus (`10,347` passages) sub-topology comparison metrics (`Full Bio-RAG v3.2` vs. `Official LinearRAG`). |
+| [`benchmarks/dashboard/result_table.html`](./benchmarks/dashboard/result_table.html) | **Interactive Dark-Themed `MuSiQue` Benchmark Dashboard** (`Full Bio-RAG v3.2` vs. `Official LinearRAG` across `Overall`, `2hop`, `3hop1`, `3hop2`, `4hop1`, `4hop2`, `4hop3`). |
+| [`benchmarks/biorag/stage5_rerank/v3_2_llm_dag_musique.json`](./benchmarks/biorag/stage5_rerank/v3_2_llm_dag_musique.json) | Raw verified Tesla T4 GPU evaluation metrics for zero-regex Few-Shot LLM-DAG `Bio-RAG v3.2` (`Qwen2.5-14B-Instruct`). |
+| [`benchmarks/baselines/linearrag_musique_comparison.json`](./benchmarks/baselines/linearrag_musique_comparison.json) | Head-to-head `MuSiQue-Full` Open-Corpus (`10,347` passages) sub-topology comparison metrics (`Full Bio-RAG v3.2` vs. `Official LinearRAG`). |
 
 ### Key Classes & Methods in [`bio_inspired_rag_v3_2.py`](./bio_inspired_rag_v3_2.py)
 
@@ -253,7 +253,7 @@ Split composition (`seed=42`): **`800 Answerable`** (`2-Hop: 267` · `3-Hop: 266
 | 7. Bio-RAG v3.1 Mode B + `CA1` Cross-Encoder | `+CA1` | `29.12% / 51.62%` | `66.29% / 87.27%` | `18.42% / 51.50%` | `2.62% / 16.10%` | `78.52%` | `116.82` |
 | **8. Full Bio-RAG v3.2 (`4-Hop DAG + Uncapped Crisp CA1`)** | **`+CA1`** | **`32.12% / 58.88%`** | **`68.16% / 87.27%`** | **`19.92% / 61.65%`** | **`8.24% / 27.72%`** | **`82.08%`** | `265.17` |
 
-> Open [`benchmarks/bio_inspired_rag_v3_2/bio_rag_results_table.html`](./benchmarks/bio_inspired_rag_v3_2/bio_rag_results_table.html) in any browser for the interactive dark-themed `MuSiQue` comparison dashboard (`Full Bio-RAG v3.2` vs. `Official LinearRAG`).
+> Open [`benchmarks/dashboard/result_table.html`](./benchmarks/dashboard/result_table.html) in any browser for the interactive dark-themed `MuSiQue` comparison dashboard (`Full Bio-RAG v3.2` vs. `Official LinearRAG`).
 
 ### B. Head-to-Head vs. Official `LinearRAG` on `MuSiQue-Full` Open-Corpus (`10,347` Passages; `N = 1,000`)
 

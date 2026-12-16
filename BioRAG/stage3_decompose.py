@@ -348,7 +348,7 @@ class LLMQuestionDecomposer:
         messages.append({"role": "user", "content": f"Question: {question.strip()}"})
         return messages
 
-    def _generate_chunk(self, prompts: List[str], max_new_tokens: int) -> List[str]:
+    def _generate_chunk(self, prompts: List[str], max_new_tokens: int) -> Tuple[List[str], List[int], List[int]]:
         enc = self.tokenizer(
             prompts,
             return_tensors="pt",
@@ -356,6 +356,7 @@ class LLMQuestionDecomposer:
             truncation=True,
             max_length=1536,
         )
+        input_token_counts = [int(x) for x in enc["attention_mask"].sum(dim=1).tolist()]
         first_device = next(self.model.parameters()).device
         inputs = {k: v.to(first_device) for k, v in enc.items()}
         input_len = inputs["input_ids"].shape[1]
@@ -368,7 +369,20 @@ class LLMQuestionDecomposer:
                 eos_token_id=self.tokenizer.eos_token_id,
             )
         gen_ids = out_ids[:, input_len:]
-        return self.tokenizer.batch_decode(gen_ids, skip_special_tokens=True)
+        pad_id = self.tokenizer.pad_token_id
+        eos_id = self.tokenizer.eos_token_id
+        output_token_counts: List[int] = []
+        for row in gen_ids.cpu().tolist():
+            count = 0
+            for tok in row:
+                if pad_id is not None and tok == pad_id and tok != eos_id:
+                    continue
+                count += 1
+                if eos_id is not None and tok == eos_id:
+                    break
+            output_token_counts.append(count)
+        decoded = self.tokenizer.batch_decode(gen_ids, skip_special_tokens=True)
+        return decoded, input_token_counts, output_token_counts
 
     def decompose_batch(
         self,
@@ -376,8 +390,8 @@ class LLMQuestionDecomposer:
         batch_size: int = 8,
         max_new_tokens: int = 220,
         log_every: int = 100,
-    ) -> Tuple[List[DAGPlanV32], Dict[str, int]]:
-        """Decompose a list of questions with deduplication and automatic OOM batch-halving."""
+    ) -> Tuple[List[DAGPlanV32], Dict[str, Any]]:
+        """Decompose a list of questions with deduplication, OOM retry, and exact token usage tracking."""
         unique_qs: List[str] = []
         q_to_uidx: Dict[str, int] = {}
         for q in questions:
@@ -394,13 +408,19 @@ class LLMQuestionDecomposer:
         ]
 
         raw_outputs: List[str] = []
+        input_tok_counts: List[int] = []
+        output_tok_counts: List[int] = []
         cur_bs = max(1, batch_size)
         pos = 0
         while pos < len(prompts):
             end = min(len(prompts), pos + cur_bs)
             try:
-                chunk_out = self._generate_chunk(prompts[pos:end], max_new_tokens=max_new_tokens)
+                chunk_out, chunk_in_toks, chunk_out_toks = self._generate_chunk(
+                    prompts[pos:end], max_new_tokens=max_new_tokens
+                )
                 raw_outputs.extend(chunk_out)
+                input_tok_counts.extend(chunk_in_toks)
+                output_tok_counts.extend(chunk_out_toks)
                 pos = end
                 if log_every > 0 and (pos % log_every < cur_bs or pos == len(prompts)):
                     print(f"  [Stage 3 LLM Decompose] {pos}/{len(prompts)} unique questions done (bs={cur_bs})", flush=True)
@@ -408,6 +428,8 @@ class LLMQuestionDecomposer:
                 torch.cuda.empty_cache()
                 if cur_bs == 1:
                     raw_outputs.append("{}")
+                    input_tok_counts.append(0)
+                    output_tok_counts.append(0)
                     pos += 1
                 else:
                     cur_bs = max(1, cur_bs // 2)
@@ -421,11 +443,21 @@ class LLMQuestionDecomposer:
             unique_plans.append(parse_llm_dag_response(q_str, raw_out, max_nodes=self.max_nodes))
 
         plans = [unique_plans[q_to_uidx[q.strip()]] for q in questions]
-        stats = {
+        n_unique = max(1, len(unique_qs))
+        total_in_toks = int(sum(input_tok_counts))
+        total_out_toks = int(sum(output_tok_counts))
+        total_toks = total_in_toks + total_out_toks
+        stats: Dict[str, Any] = {
             "total_questions": len(questions),
             "unique_questions": len(unique_qs),
             "valid_json_count": parse_ok,
-            "valid_json_pct": round(parse_ok / max(1, len(unique_qs)) * 100.0, 2),
+            "valid_json_pct": round(parse_ok / n_unique * 100.0, 2),
+            "total_input_tokens": total_in_toks,
+            "total_output_tokens": total_out_toks,
+            "total_tokens": total_toks,
+            "avg_input_tokens_per_query": round(total_in_toks / n_unique, 2),
+            "avg_output_tokens_per_query": round(total_out_toks / n_unique, 2),
+            "avg_total_tokens_per_query": round(total_toks / n_unique, 2),
         }
         return plans, stats
 

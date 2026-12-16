@@ -1,0 +1,133 @@
+{
+  "system": "Oracle-DAG Upper Bound (+CA1-CE)",
+  "llm_model": "Qwen/Qwen2.5-14B-Instruct",
+  "quantization": "4-bit NF4 (bitsandbytes)",
+  "reader_prompt": "brief_cot_1_to_3_sentences",
+  "judge_model": "Qwen/Qwen2.5-14B-Instruct",
+  "top_k": 5,
+  "dataset": "MuSiQue-Full",
+  "num_queries": 1000,
+  "stage6_seconds": 14421.08,
+  "overall": {
+    "All@5 (%)": 39.0,
+    "All@20 (%)": 62.88,
+    "Recall@2 (%)": 51.88,
+    "Recall@5 (%)": 70.15,
+    "Recall@20 (%)": 84.68,
+    "MRR (%)": 90.01,
+    "nDCG@5 (%)": 71.57,
+    "nDCG@20 (%)": 77.93,
+    "Support F1@5 (%)": 49.87,
+    "CIR@5 (%)": 0.0,
+    "CIR@20 (%)": 0.0,
+    "DTR (%)": 92.62,
+    "OIDR (%)": 7.38,
+    "Delta_IM": -0.0149,
+    "Cycle All@5 Lift (%)": 31.87,
+    "Cycle All@20 Lift (%)": 49.62,
+    "Abstention F1 (%)": 31.02,
+    "Abstention AUROC (%)": 58.85,
+    "Mean Theta Cycles": 2.94,
+    "Latency (ms/q)": 470.66,
+    "Answer EM (%)": 20.88,
+    "Token F1 (%)": 27.39,
+    "LLM-Acc Answerable (%)": 30.63,
+    "LLM-Acc All (%)": 35.2,
+    "Unanswerable Abstain Acc (%)": 53.5,
+    "QA Abstention F1 (%)": 34.24
+  },
+  "hop_breakdown": {
+    "2hop": {
+      "count": 267,
+      "Answer EM (%)": 41.95,
+      "Token F1 (%)": 51.66,
+      "LLM-Acc Answerable (%)": 53.93,
+      "LLM-Acc All (%)": 53.93,
+      "Unanswerable Abstain Acc (%)": 0.0,
+      "QA Abstention F1 (%)": 0.0
+    },
+    "3hop": {
+      "count": 266,
+      "Answer EM (%)": 16.92,
+      "Token F1 (%)": 23.92,
+      "LLM-Acc Answerable (%)": 30.83,
+      "LLM-Acc All (%)": 30.83,
+      "Unanswerable Abstain Acc (%)": 0.0,
+      "QA Abstention F1 (%)": 0.0
+    },
+    "4hop": {
+      "count": 267,
+      "Answer EM (%)": 3.75,
+      "Token F1 (%)": 6.58,
+      "LLM-Acc Answerable (%)": 7.12,
+      "LLM-Acc All (%)": 7.12,
+      "Unanswerable Abstain Acc (%)": 0.0,
+      "QA Abstention F1 (%)": 0.0
+    },
+    "unanswerable": {
+      "count": 200,
+      "Answer EM (%)": 0.0,
+      "Token F1 (%)": 0.0,
+      "LLM-Acc Answerable (%)": 0.0,
+      "LLM-Acc All (%)": 53.5,
+      "Unanswerable Abstain Acc (%)": 53.5,
+      "QA Abstention F1 (%)": 69.71
+    }
+  },
+  "subtopology_breakdown": {
+    "2hop": {
+      "count": 267,
+      "Answer EM (%)": 41.95,
+      "Token F1 (%)": 51.66,
+      "LLM-Acc Answerable (%)": 53.93,
+      "LLM-Acc All (%)": 53.93,
+      "Unanswerable Abstain Acc (%)": 0.0,
+      "QA Abstention F1 (%)": 0.0
+    },
+    "3hop1": {
+      "count": 205,
+      "Answer EM (%)": 17.07,
+      "Token F1 (%)": 23.48,
+      "LLM-Acc Answerable (%)": 31.71,
+      "LLM-Acc All (%)": 31.71,
+      "Unanswerable Abstain Acc (%)": 0.0,
+      "QA Abstention F1 (%)": 0.0
+    },
+    "3hop2": {
+      "count": 61,
+      "Answer EM (%)": 16.39,
+      "Token F1 (%)": 25.39,
+      "LLM-Acc Answerable (%)": 27.87,
+      "LLM-Acc All (%)": 27.87,
+      "Unanswerable Abstain Acc (%)": 0.0,
+      "QA Abstention F1 (%)": 0.0
+    },
+    "4hop1": {
+      "count": 166,
+      "Answer EM (%)": 5.42,
+      "Token F1 (%)": 7.59,
+      "LLM-Acc Answerable (%)": 8.43,
+      "LLM-Acc All (%)": 8.43,
+      "Unanswerable Abstain Acc (%)": 0.0,
+      "QA Abstention F1 (%)": 0.0
+    },
+    "4hop2": {
+      "count": 44,
+      "Answer EM (%)": 0.0,
+      "Token F1 (%)": 2.38,
+      "LLM-Acc Answerable (%)": 4.55,
+      "LLM-Acc All (%)": 4.55,
+      "Unanswerable Abstain Acc (%)": 0.0,
+      "QA Abstention F1 (%)": 0.0
+    },
+    "4hop3": {
+      "count": 57,
+      "Answer EM (%)": 1.75,
+      "Token F1 (%)": 6.89,
+      "LLM-Acc Answerable (%)": 5.26,
+      "LLM-Acc All (%)": 5.26,
+      "Unanswerable Abstain Acc (%)": 0.0,
+      "QA Abstention F1 (%)": 0.0
+    }
+  }
+}

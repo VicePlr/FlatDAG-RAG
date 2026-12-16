@@ -1,4 +1,4 @@
-"""BioRAG v3.2 Modular 5-Stage Package (Indexing -> Clustering -> Decompose -> Retrieve Cycle -> Rerank)."""
+"""BioRAG v3.2 Modular 6-Stage Package (Indexing -> Clustering -> Decompose -> Retrieve Cycle -> Rerank -> LLM Judge)."""
 
 from .pipeline import BioInspiredRAGV32, main, run_v32_benchmark_suite
 from .stage1_indexing import (
@@ -28,6 +28,16 @@ from .stage5_rerank import (
     compute_ndcg_at_k,
     compute_support_metrics,
     score_v32_traces,
+)
+from .stage6_llm_judge import (
+    LLMReaderJudge,
+    aggregate_qa_metrics,
+    compute_exact_match,
+    compute_token_f1,
+    evaluate_cached_retrieval_with_llm_judge,
+    evaluate_qa_with_llm_judge,
+    extract_final_answer,
+    save_retrieval_cache,
 )
 from .types import (
     _PAREN_DISAMBIG_RE,
@@ -59,6 +69,7 @@ __all__ = [
     "GraphPassageIndexer",
     "InhibitoryGateV2",
     "LLMQuestionDecomposer",
+    "LLMReaderJudge",
     "NeuralSpanBinderBeam2",
     "Passage",
     "QAExample",
@@ -74,11 +85,17 @@ __all__ = [
     "_PAREN_DISAMBIG_RE",
     "_xla_mark_step",
     "aggregate_metrics",
+    "aggregate_qa_metrics",
     "build_dag_plan_v32",
+    "compute_exact_match",
     "compute_mrr",
     "compute_ndcg_at_k",
     "compute_support_metrics",
+    "compute_token_f1",
     "detect_accelerators",
+    "evaluate_cached_retrieval_with_llm_judge",
+    "evaluate_qa_with_llm_judge",
+    "extract_final_answer",
     "extract_passage_entities",
     "instantiate_dag_template",
     "load_2wiki_subset",
@@ -90,6 +107,7 @@ __all__ = [
     "parse_llm_dag_response",
     "run_v32_benchmark_suite",
     "save_decomposed_plans",
+    "save_retrieval_cache",
     "score_v32_traces",
     "split_passage_sentences",
     "tokenize_bm25",
