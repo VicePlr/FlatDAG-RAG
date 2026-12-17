@@ -62,6 +62,8 @@ class FlatDAGPipeline(RetrieveCycleMixin, RerankMixin):
         suppression_weight: float = 0.45,
         enable_ppr: bool = True,
         strict_one_node_per_cycle: bool = False,
+        w_dense: float = 0.70,
+        w_sparse: float = 0.30,
     ):
         self.device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.enable_v32_4hop_dag = enable_v32_4hop_dag
@@ -74,6 +76,8 @@ class FlatDAGPipeline(RetrieveCycleMixin, RerankMixin):
         self.suppression_weight = suppression_weight if enable_penalty else 0.0
         self.enable_ppr = bool(enable_ppr)
         self.strict_one_node_per_cycle = bool(strict_one_node_per_cycle)
+        self.w_dense = float(w_dense)
+        self.w_sparse = float(w_sparse)
         self.clusterer = MacroContextClusterer(num_macro_clusters=num_macro_clusters)
         self.indexer = GraphPassageIndexer(device=self.device, mode="graph")
         self.ent_display: Dict[str, str] = {}
@@ -317,6 +321,8 @@ class FlatDAGProMax(FlatDAGPipeline):
         suppression_weight: float = 0.45,
         enable_ppr: bool = False,
         strict_one_node_per_cycle: bool = True,
+        w_dense: float = 0.70,
+        w_sparse: float = 0.30,
     ):
         super().__init__(
             device=device,
@@ -331,6 +337,8 @@ class FlatDAGProMax(FlatDAGPipeline):
             suppression_weight=suppression_weight,
             enable_ppr=enable_ppr,
             strict_one_node_per_cycle=strict_one_node_per_cycle,
+            w_dense=w_dense,
+            w_sparse=w_sparse,
         )
 
 

@@ -206,7 +206,9 @@ class RetrieveCycleMixin:
         sentence_maxsim_scores = self.indexer.compute_dg_sentence_maxsim_batch(query_tensor)
         semantic_scores = 0.60 * passage_dense_scores + 0.40 * sentence_maxsim_scores
         bm25_scores = self.indexer.compute_bm25_batch(lexical_queries)
-        hybrid_scores = 0.70 * semantic_scores + 0.30 * bm25_scores
+        w_d = float(getattr(self, "w_dense", 0.70))
+        w_s = float(getattr(self, "w_sparse", 0.30))
+        hybrid_scores = w_d * semantic_scores + w_s * bm25_scores
         return hybrid_scores, semantic_scores, bm25_scores
 
     def _anchor_specificity_alpha(self, subquery: str) -> float:
