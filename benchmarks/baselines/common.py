@@ -26,18 +26,10 @@ from FlatDAG import (
 
 
 def load_cached_musique_index(index_path: str | Path, device: str | None = None):
-    """Load the cached Stage 1+2 MuSiQue-Full index (`biorag_musique_index.pt`)."""
-    nn_device, nn_dtype, use_xla, graph_device, hw_desc = detect_accelerators()
-    target_device = device or graph_device
-    eng = FlatDAGPipeline(
-        device=target_device,
-        enable_v32_4hop_dag=True,
-        pure_subquery_only=True,
-        enable_penalty=False,
-        enable_boost=False,
-        enable_trap_penalty=False,
-        num_macro_clusters=36,
-    )
+    """Load the cached Stage 1 MuSiQue-Full flat index."""
+    nn_device, nn_dtype, use_xla, sparse_device, hw_desc = detect_accelerators()
+    target_device = device or sparse_device
+    eng = FlatDAGPipeline(device=target_device)
     loaded = eng.load_index(index_path)
     return eng, loaded["examples"], loaded["q_embs"], (nn_device, nn_dtype, use_xla, hw_desc)
 

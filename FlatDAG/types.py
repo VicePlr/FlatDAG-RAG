@@ -1,19 +1,36 @@
-"""Shared data structures, text normalization, and accelerator/encoder wrappers."""
+"""Shared data structures, text normalization, and hardware-adaptive encoder wrappers for FlatDAG."""
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass, field
 import hashlib
+import os
 import re
 import string
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import List, Set, Tuple
 
 import numpy as np
 import torch
 
+# ---------------------------------------------------------------------------
+# Standard Text Normalization Regexes
+# ---------------------------------------------------------------------------
+
+_ARTICLES_RE = re.compile(r"\b(a|an|the)\b")
+_PUNC_TABLE = str.maketrans({ch: " " for ch in string.punctuation})
+_PAREN_DISAMBIG_RE = re.compile(r"\s*\([^)]*\)\s*$")
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+
+
+# ---------------------------------------------------------------------------
+# Core Data Structures
+# ---------------------------------------------------------------------------
+
+
 @dataclass
 class Passage:
+    """Single corpus passage with a deterministic content-hash `doc_id`."""
+
     doc_id: str
     title: str
     text: str
@@ -24,6 +41,8 @@ class Passage:
 
 @dataclass
 class QAExample:
+    """Benchmark question with gold supporting passage IDs and acceptable answers."""
+
     qid: str
     dataset: str
     env_id: str
@@ -37,93 +56,104 @@ class QAExample:
 
 
 @dataclass
-class ContextStateV2:
-    macro_cluster_probs: np.ndarray
-    top_macro_clusters: List[int]
-    reasoning_regime: str  # "direct_comparison", "bridge_comparison", "deep_multi_hop", "single_bridge"
-    query_vector: np.ndarray
-    macro_coherence: float
-
-
-@dataclass
-class InhibitoryGateV2:
-    active_dense_vec: np.ndarray
-    orth_residual_vec: np.ndarray
-    lexical_query: str
-    bridge_entities: List[str]
-    all_discovered_bridges: List[str]
-    trap_doc_indices: List[int]
-    suppression_weight: float
-    lateral_branch_penalty: float
-
-
-@dataclass
 class ScoredPassage:
+    """Retrieved passage together with its retrieval/reranking scores and originating cycle."""
+
     passage: Passage
     doc_idx: int
     raw_score: float
-    intrusion_penalty: float
     net_score: float
     calibrated_z: float
     hop_source: str = "cycle_1"
+    intrusion_penalty: float = 0.0
 
 
 @dataclass
-class RetrievalTraceV2:
+class VerifiedSubQuery:
+    """A resolved DAG subquery whose `[SLOT_k]` placeholder was bound by an extracted span."""
+
+    text: str
+    slot_answer: str
+    confidence: float
+    source_doc_idx: int
+    cycle_idx: int
+    slot_id: int
+    is_deep_chain: bool
+
+
+@dataclass
+class RetrievalTrace:
+    """Full per-query retrieval output, candidate pool, DAG execution trace, and diagnostics."""
+
     final_passages: List[ScoredPassage]
     cycle_1_doc_ids: List[str]
     final_doc_ids: List[str]
-    top28_pool_indices: List[int]
-    top28_synaptic_scores: List[float]
-    discovered_bridges: List[str]
+    pool_indices: List[int]
+    pool_scores: List[float]
+    pool_cycle_pots: np.ndarray
+    instantiated_subqueries: List[str]
+    verified_subqueries: List[VerifiedSubQuery]
+    ordered_bridges: List[str]
+    neural_link_pairs: List[Tuple[int, int]]
+    is_decomposed: bool
+    num_dag_nodes: int
+    num_dag_layers: int
     verified_direct_comp: bool
     verified_dual_branch: bool
     cycles_executed: int
     latency_ms: float
-    pre_gate_top_distractor_score: float
-    pre_gate_min_gold_score: float
-    post_gate_top_distractor_score: float
-    post_gate_min_gold_score: float
-    pruned_gold_ids_at_5: Set[str]
-    pre_top5_gold_ids: Set[str]
     abstain_predicted: bool
     evidence_confidence: float
+    pre_gate_top_distractor_score: float = 0.0
+    pre_gate_min_gold_score: float = 0.0
+    post_gate_top_distractor_score: float = 0.0
+    post_gate_min_gold_score: float = 0.0
+    pruned_gold_ids_at_5: Set[str] = field(default_factory=set)
+    pre_top5_gold_ids: Set[str] = field(default_factory=set)
 
-_ARTICLES_RE = re.compile(r"\b(a|an|the)\b")
-_PUNC_TABLE = str.maketrans({ch: " " for ch in string.punctuation})
-_PROPER_SPAN_RE = re.compile(r"\b[A-Z][a-zA-Z0-9\-']*(?:\s+(?:of|the|de|von|van|and|&|[A-Z][a-zA-Z0-9\-']*))*\b")
-_QUOTED_SPAN_RE = re.compile(r'"([^"\n]{3,60})"')
-_PAREN_DISAMBIG_RE = re.compile(r"\s*\([^)]*\)\s*$")
-_SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+    @property
+    def pool_synaptic_scores(self) -> List[float]:
+        """Backward-compatible alias for `pool_scores`."""
+        return self.pool_scores
 
-STOPWORDS = {
-    "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
-    "in", "on", "at", "by", "for", "with", "about", "against", "between",
-    "into", "through", "during", "before", "after", "above", "below", "to",
-    "from", "up", "down", "of", "off", "over", "under", "and", "or", "but",
-    "as", "such", "that", "this", "these", "those", "it", "its", "he", "she",
-    "they", "his", "her", "their", "them", "him", "who", "whom", "whose",
-    "which", "what", "where", "when", "why", "how", "also", "most", "more",
-    "other", "some", "many", "First", "Second", "Third", "However", "Although",
-    "While", "After", "Before", "During", "Since", "Between", "Among", "Under",
-}
-STOPWORDS_LOWER = {w.lower() for w in STOPWORDS}
-MONTHS_LOWER = {
-    "january", "february", "march", "april", "may", "june",
-    "july", "august", "september", "october", "november", "december",
-}
+
+# Backward-compatible type aliases
+VerifiedSubQueryV32 = VerifiedSubQuery
+RetrievalTraceV32 = RetrievalTrace
+
+
+# ---------------------------------------------------------------------------
+# Text & Title Helpers (Zero Custom Stopword Lists, Zero Regex NER)
+# ---------------------------------------------------------------------------
 
 
 def normalize_answer(text: str) -> str:
-    """Lowercase text, strip punctuation and English articles, and collapse whitespace."""
+    """Standard QA normalization: lowercase, strip punctuation and English articles, collapse whitespace."""
     cleaned = text.lower().translate(_PUNC_TABLE)
     cleaned = _ARTICLES_RE.sub(" ", cleaned)
     return " ".join(cleaned.split())
 
 
+def strip_title_disambiguation(title: str) -> str:
+    """Remove trailing Wikipedia parenthetical disambiguation (e.g. 'Mercury (planet)' -> 'mercury')."""
+    return normalize_answer(_PAREN_DISAMBIG_RE.sub("", title))
+
+
+def extract_title_forms(title: str) -> List[str]:
+    """Return normalized title forms (full title and disambiguation-stripped base title)."""
+    forms: List[str] = []
+    full = normalize_answer(title)
+    if full and len(full) >= 2:
+        forms.append(full)
+    base = strip_title_disambiguation(title)
+    if base and len(base) >= 2 and base != full:
+        forms.append(base)
+    return forms
+
+
 def tokenize_bm25(text: str) -> List[str]:
-    """Tokenize normalized text into non-stopword terms of length >= 2 for BM25."""
-    return [token for token in normalize_answer(text).split() if len(token) >= 2 and token not in STOPWORDS_LOWER]
+    """Stopword-free BM25 tokenizer: returns normalized tokens of length >= 2 (Okapi IDF handles weighting)."""
+    return [tok for tok in normalize_answer(text).split() if len(tok) >= 2]
 
 
 def canonical_passage_hash(title: str, text: str) -> str:
@@ -134,89 +164,60 @@ def canonical_passage_hash(title: str, text: str) -> str:
 
 def split_passage_sentences(text: str, max_sents: int = 8) -> List[str]:
     """Split a passage into at most `max_sents` sentences, merging very short fragments."""
-    raw_sentences = [segment.strip() for segment in _SENT_SPLIT_RE.split(text.strip()) if segment.strip()]
+    raw_sentences = [seg.strip() for seg in _SENT_SPLIT_RE.split(text.strip()) if seg.strip()]
     if not raw_sentences:
         return [text.strip() or "EMPTY"]
-    merged_sentences: List[str] = []
-    for segment in raw_sentences:
-        if merged_sentences and len(segment) < 28:
-            merged_sentences[-1] = f"{merged_sentences[-1]} {segment}"
+
+    merged: List[str] = []
+    for seg in raw_sentences:
+        if merged and len(seg) < 28:
+            merged[-1] = f"{merged[-1]} {seg}"
         else:
-            merged_sentences.append(segment)
-    if len(merged_sentences) > max_sents:
-        head = merged_sentences[: max_sents - 1]
-        tail = " ".join(merged_sentences[max_sents - 1 :])
-        merged_sentences = head + [tail]
-    return merged_sentences
+            merged.append(seg)
+
+    if len(merged) > max_sents:
+        merged = merged[: max_sents - 1] + [" ".join(merged[max_sents - 1 :])]
+    return merged
 
 
-def extract_passage_entities(title: str, text: str) -> Tuple[List[str], List[str]]:
-    """Extract normalized title entities and capitalized/quoted body entities from a passage."""
-    title_entities: List[str] = []
-    clean_title = normalize_answer(title)
-    if clean_title and len(clean_title) >= 2:
-        title_entities.append(clean_title)
-    base_title = normalize_answer(_PAREN_DISAMBIG_RE.sub("", title))
-    if base_title and len(base_title) >= 2 and base_title != clean_title:
-        title_entities.append(base_title)
+# ---------------------------------------------------------------------------
+# Accelerator Detection & Fixed-Shape Encoder Wrappers
+# ---------------------------------------------------------------------------
 
-    body_entities: Set[str] = set()
-    full_text = f"{title}. {text}" if title else text
-    for proper_span in _PROPER_SPAN_RE.findall(full_text):
-        raw_entity = proper_span.strip()
-        if raw_entity in STOPWORDS or len(raw_entity) < 3:
-            continue
-        words = raw_entity.split()
-        while words and words[0].lower() in STOPWORDS_LOWER:
-            words = words[1:]
-        if not words:
-            continue
-        normalized_entity = normalize_answer(" ".join(words))
-        if (
-            not normalized_entity
-            or len(normalized_entity) < 3
-            or normalized_entity in STOPWORDS_LOWER
-            or normalized_entity in MONTHS_LOWER
-            or normalized_entity.isdigit()
-        ):
-            continue
-        body_entities.add(normalized_entity)
-
-    for quoted_span in _QUOTED_SPAN_RE.findall(full_text):
-        normalized_quote = normalize_answer(quoted_span)
-        if normalized_quote and 3 <= len(normalized_quote) <= 55 and not normalized_quote.isdigit():
-            body_entities.add(normalized_quote)
-
-    return title_entities, list(body_entities)
 
 def detect_accelerators() -> Tuple[torch.device, torch.dtype, bool, torch.device, str]:
     """
-    Detect available hardware and return `(nn_device, nn_dtype, use_xla, graph_sparse_device, hw_description)`.
+    Detect available hardware and return `(nn_device, nn_dtype, use_xla, sparse_device, hw_description)`.
       - Dense Transformers (bi-encoder, span reader, cross-encoder) run on `nn_device` (CUDA / TPU / CPU).
-      - Sparse CSR BM25 and graph Personalized PageRank run on `graph_sparse_device` (CUDA or multi-core CPU).
+      - Sparse CSR BM25 matrix ops run on `sparse_device` (CUDA or multi-core CPU).
     """
-    import os as _os
-
     if torch.cuda.is_available():
-        cuda_device = torch.device("cuda")
-        return cuda_device, torch.float16, False, cuda_device, f"CUDA GPU ({torch.cuda.get_device_name(0)})"
+        cuda_dev = torch.device("cuda")
+        return cuda_dev, torch.float16, False, cuda_dev, f"CUDA GPU ({torch.cuda.get_device_name(0)})"
 
-    _os.environ.setdefault("PJRT_DEVICE", "TPU")
+    os.environ.setdefault("PJRT_DEVICE", "TPU")
     try:
         import torch_xla.core.xla_model as xm  # type: ignore[import-not-found]
 
-        xla_device = xm.xla_device()
-        # Verify XLA device allocation and synchronization before proceeding.
-        probe_tensor = torch.ones((2, 2), dtype=torch.bfloat16, device=xla_device) @ torch.ones((2, 2), dtype=torch.bfloat16, device=xla_device)
+        xla_dev = xm.xla_device()
+        probe = torch.ones((2, 2), dtype=torch.bfloat16, device=xla_dev) @ torch.ones(
+            (2, 2), dtype=torch.bfloat16, device=xla_dev
+        )
         xm.mark_step()
-        _ = float(probe_tensor.float().cpu()[0, 0])
-        num_threads = min(32, max(4, (_os.cpu_count() or 16) // 2))
+        _ = float(probe.float().cpu()[0, 0])
+        num_threads = min(32, max(4, (os.cpu_count() or 16) // 2))
         torch.set_num_threads(num_threads)
-        return xla_device, torch.bfloat16, True, torch.device("cpu"), f"TPU XLA ({xla_device}, BF16) + {num_threads}-Thread CPU"
+        return xla_dev, torch.bfloat16, True, torch.device("cpu"), f"TPU XLA ({xla_dev}, BF16) + {num_threads}-Thread CPU"
     except Exception as exc:
-        num_threads = min(48, max(4, _os.cpu_count() or 16))
+        num_threads = min(48, max(4, os.cpu_count() or 16))
         torch.set_num_threads(num_threads)
-        return torch.device("cpu"), torch.bfloat16, False, torch.device("cpu"), f"Multi-Core CPU BF16 ({num_threads} threads; XLA unavailable: {exc})"
+        return (
+            torch.device("cpu"),
+            torch.bfloat16,
+            False,
+            torch.device("cpu"),
+            f"Multi-Core CPU BF16 ({num_threads} threads; XLA unavailable: {exc})",
+        )
 
 
 def _xla_mark_step(use_xla: bool) -> None:
@@ -228,8 +229,8 @@ def _xla_mark_step(use_xla: bool) -> None:
 
 class StaticShapeBiEncoder:
     """
-    Bitwise-equivalent BGE CLS-pooling Bi-Encoder (`BAAI/bge-base-en-v1.5`) using fixed
-    `(batch_size, max_length)` tensor shapes for zero-recompilation TPU v5e / GPU inference.
+    CLS-pooling Bi-Encoder (e.g. `BAAI/bge-base-en-v1.5`) with optional fixed-shape padding
+    for zero-recompilation TPU XLA or high-throughput GPU inference.
     """
 
     def __init__(self, model_name: str, nn_device: torch.device, nn_dtype: torch.dtype, use_xla: bool):
@@ -255,43 +256,42 @@ class StaticShapeBiEncoder:
         if not texts:
             return np.zeros((0, 768), dtype=np.float32)
 
-        encoded_batches: List[np.ndarray] = []
-        total_texts = len(texts)
-        for batch_start in range(0, total_texts, batch_size):
-            batch_texts = texts[batch_start : batch_start + batch_size]
-            actual_batch_size = len(batch_texts)
-            if self.use_xla and actual_batch_size < batch_size:
-                batch_texts = batch_texts + [batch_texts[0]] * (batch_size - actual_batch_size)
+        batches: List[np.ndarray] = []
+        for start in range(0, len(texts), batch_size):
+            chunk = texts[start : start + batch_size]
+            real_len = len(chunk)
+            if self.use_xla and real_len < batch_size:
+                chunk = chunk + [chunk[0]] * (batch_size - real_len)
 
-            tokenized = self.tokenizer(
-                batch_texts,
+            encoded = self.tokenizer(
+                chunk,
                 padding="max_length" if self.use_xla else True,
                 truncation=True,
                 max_length=max_length,
                 return_tensors="pt",
             )
-            model_inputs = {key: val.to(self.nn_device) for key, val in tokenized.items()}
+            inputs = {k: v.to(self.nn_device) for k, v in encoded.items()}
             with torch.no_grad():
                 if self.nn_device.type == "cpu":
                     with torch.amp.autocast("cpu", dtype=self.nn_dtype):
-                        outputs = self.model(**model_inputs)
+                        outputs = self.model(**inputs)
                 else:
-                    outputs = self.model(**model_inputs)
-                cls_embeddings = outputs.last_hidden_state[:, 0].float()
+                    outputs = self.model(**inputs)
+                cls_vecs = outputs.last_hidden_state[:, 0].float()
                 if normalize_embeddings:
-                    cls_embeddings = torch.nn.functional.normalize(cls_embeddings, p=2, dim=-1)
+                    cls_vecs = torch.nn.functional.normalize(cls_vecs, p=2, dim=-1)
                 _xla_mark_step(self.use_xla)
-                batch_embeddings = cls_embeddings.cpu().numpy()[:actual_batch_size]
+                batch_np = cls_vecs.cpu().numpy()[:real_len]
                 _xla_mark_step(self.use_xla)
-            encoded_batches.append(batch_embeddings)
+            batches.append(batch_np)
 
-        return np.concatenate(encoded_batches, axis=0).astype(np.float32)
+        return np.concatenate(batches, axis=0).astype(np.float32)
 
 
 class StaticShapeCrossEncoder:
     """
-    Bitwise-equivalent Sequence-Classification Cross-Encoder (`BAAI/bge-reranker-base`, raw Identity logits)
-    using fixed `(batch_size, max_length)` shapes for single-compile TPU v5e MXU throughput.
+    Sequence-Classification Cross-Encoder (e.g. `BAAI/bge-reranker-base`, raw logits)
+    with optional fixed-shape padding for TPU XLA or batched GPU reranking.
     """
 
     def __init__(self, model_name: str, max_length: int, nn_device: torch.device, nn_dtype: torch.dtype, use_xla: bool):
@@ -316,72 +316,31 @@ class StaticShapeCrossEncoder:
         if not pairs:
             return np.zeros((0,), dtype=np.float32)
 
-        score_batches: List[np.ndarray] = []
-        for batch_start in range(0, len(pairs), batch_size):
-            batch_pairs = pairs[batch_start : batch_start + batch_size]
-            actual_batch_size = len(batch_pairs)
-            if self.use_xla and actual_batch_size < batch_size:
-                batch_pairs = batch_pairs + [batch_pairs[0]] * (batch_size - actual_batch_size)
+        batches: List[np.ndarray] = []
+        for start in range(0, len(pairs), batch_size):
+            chunk = pairs[start : start + batch_size]
+            real_len = len(chunk)
+            if self.use_xla and real_len < batch_size:
+                chunk = chunk + [chunk[0]] * (batch_size - real_len)
 
-            query_texts = [pair[0] for pair in batch_pairs]
-            doc_texts = [pair[1] for pair in batch_pairs]
-            tokenized = self.tokenizer(
-                query_texts,
-                doc_texts,
+            encoded = self.tokenizer(
+                [p[0] for p in chunk],
+                [p[1] for p in chunk],
                 padding="max_length" if self.use_xla else True,
                 truncation=True,
                 max_length=self.max_length,
                 return_tensors="pt",
             )
-            model_inputs = {key: val.to(self.nn_device) for key, val in tokenized.items()}
+            inputs = {k: v.to(self.nn_device) for k, v in encoded.items()}
             with torch.no_grad():
                 if self.nn_device.type == "cpu":
                     with torch.amp.autocast("cpu", dtype=self.nn_dtype):
-                        logits = self.model(**model_inputs).logits.squeeze(-1).float()
+                        logits = self.model(**inputs).logits.squeeze(-1).float()
                 else:
-                    logits = self.model(**model_inputs).logits.squeeze(-1).float()
+                    logits = self.model(**inputs).logits.squeeze(-1).float()
                 _xla_mark_step(self.use_xla)
-                batch_scores = logits.cpu().numpy()[:actual_batch_size]
+                batch_scores = logits.cpu().numpy()[:real_len]
                 _xla_mark_step(self.use_xla)
-            score_batches.append(batch_scores)
+            batches.append(batch_scores)
 
-        return np.concatenate(score_batches, axis=0).astype(np.float32)
-
-@dataclass
-class VerifiedSubQueryV32:
-    text: str
-    slot_answer: str
-    confidence: float
-    source_doc_idx: int
-    cycle_idx: int
-    slot_id: int
-    is_deep_chain: bool
-
-
-@dataclass
-class RetrievalTraceV32:
-    final_passages: List[ScoredPassage]
-    cycle_1_doc_ids: List[str]
-    final_doc_ids: List[str]
-    pool_indices: List[int]
-    pool_synaptic_scores: List[float]
-    pool_cycle_pots: np.ndarray
-    instantiated_subqueries: List[str]
-    verified_subqueries: List[VerifiedSubQueryV32]
-    ordered_bridges: List[str]
-    neural_link_pairs: List[Tuple[int, int]]
-    is_decomposed: bool
-    num_dag_nodes: int
-    num_dag_layers: int
-    verified_direct_comp: bool
-    verified_dual_branch: bool
-    cycles_executed: int
-    latency_ms: float
-    pre_gate_top_distractor_score: float
-    pre_gate_min_gold_score: float
-    post_gate_top_distractor_score: float
-    post_gate_min_gold_score: float
-    pruned_gold_ids_at_5: Set[str]
-    pre_top5_gold_ids: Set[str]
-    abstain_predicted: bool
-    evidence_confidence: float
+        return np.concatenate(batches, axis=0).astype(np.float32)
