@@ -69,8 +69,6 @@ def main() -> None:
         top_k_sentence=MUSIQUE_PAPER_PRESET["top_k_sentence"],
         damping=MUSIQUE_PAPER_PRESET["damping"],
         passage_node_weight=MUSIQUE_PAPER_PRESET["passage_node_weight"],
-        enable_attention_coref=False,
-        use_vectorized_retrieval=False,
         skip_graphml_export=True,
     )
     rag = LinearRAG(global_config=cfg)

@@ -7,17 +7,10 @@ class SpacyNER:
     def __init__(self,spacy_model):
         self.spacy_model = spacy.load(spacy_model)
 
-    def batch_ner(self, hash_id_to_passage, max_workers, precomputed_docs=None):
+    def batch_ner(self, hash_id_to_passage, max_workers):
         passage_list = list(hash_id_to_passage.values())
-        if (
-            precomputed_docs is not None
-            and len(precomputed_docs) == len(passage_list)
-            and (len(passage_list) == 0 or precomputed_docs[0].text == passage_list[0])
-        ):
-            docs_list = precomputed_docs
-        else:
-            batch_size = max(1, len(passage_list) // max(1, max_workers))
-            docs_list = self.spacy_model.pipe(passage_list,batch_size=batch_size)
+        batch_size = max(1, len(passage_list) // max(1, max_workers))
+        docs_list = self.spacy_model.pipe(passage_list, batch_size=batch_size)
         passage_hash_id_to_entities = {}
         sentence_to_entities = defaultdict(list)
         for idx,doc in enumerate(docs_list):
