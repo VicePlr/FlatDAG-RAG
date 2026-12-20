@@ -1,0 +1,24 @@
+{
+  "baseline": "hipporag2",
+  "mode": "offline_index_only",
+  "label": "Official HippoRAG 2 (BAAI/bge-base-en-v1.5 + Qwen/Qwen2.5-7B-Instruct-AWQ)",
+  "dataset": "musique",
+  "num_queries": 1000,
+  "corpus_passages": 10347,
+  "num_indexed_chunks": 10347,
+  "num_entities": 92741,
+  "num_facts": 108849,
+  "graph_vertices": 103088,
+  "graph_edges": 325093,
+  "index_seconds": 11221.77,
+  "save_dir": "/kaggle/working/hipporag2_work/musique",
+  "graph_info": {
+    "num_phrase_nodes": 92741,
+    "num_passage_nodes": 10347,
+    "num_total_nodes": 103088,
+    "num_extracted_triples": 108849,
+    "num_triples_with_passage_node": 122975,
+    "num_synonymy_triples": 100448,
+    "num_total_triples": 325093
+  }
+}

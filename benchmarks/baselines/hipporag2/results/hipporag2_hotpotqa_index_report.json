@@ -1,0 +1,24 @@
+{
+  "baseline": "hipporag2",
+  "mode": "offline_index_only",
+  "label": "Official HippoRAG 2 (BAAI/bge-base-en-v1.5 + Qwen/Qwen2.5-7B-Instruct-AWQ)",
+  "dataset": "hotpotqa",
+  "num_queries": 1000,
+  "corpus_passages": 9603,
+  "num_indexed_chunks": 9603,
+  "num_entities": 91482,
+  "num_facts": 111523,
+  "graph_vertices": 101085,
+  "graph_edges": 334777,
+  "index_seconds": 11239.18,
+  "save_dir": "/kaggle/working/hipporag2_work/hotpotqa",
+  "graph_info": {
+    "num_phrase_nodes": 91482,
+    "num_passage_nodes": 9603,
+    "num_total_nodes": 101085,
+    "num_extracted_triples": 111523,
+    "num_triples_with_passage_node": 121566,
+    "num_synonymy_triples": 109398,
+    "num_total_triples": 334777
+  }
+}
