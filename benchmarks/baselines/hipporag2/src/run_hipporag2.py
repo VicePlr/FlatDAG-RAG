@@ -118,6 +118,8 @@ def main() -> None:
     parser.add_argument("--out", required=True, help="Output JSON path")
     parser.add_argument("--cache_out", default=None, help="Optional Top-20 retrieval cache JSON path")
     parser.add_argument("--index_only", action="store_true", help="Only run offline indexing, save index + timing report, and skip online retrieval")
+    parser.add_argument("--retrieve_only", action="store_true", help="Load existing pre-built index from --save_dir and run online retrieval only")
+    parser.add_argument("--index_seconds", type=float, default=None, help="Recorded offline index_seconds to store in output JSON when using --retrieve_only")
     args = parser.parse_args()
 
     os.environ.setdefault("OPENAI_API_KEY", "EMPTY")
@@ -155,57 +157,70 @@ def main() -> None:
 
     t_idx0 = time.perf_counter()
     with HippoRAG(global_config=cfg) as hippo:
-        hippo.index(docs=passage_texts)
-        if torch.cuda.is_available():
-            torch.cuda.synchronize()
-        index_sec = round(time.perf_counter() - t_idx0, 2)
-        print(f"[HippoRAG 2 | {args.dataset}] Indexing finished in {index_sec:.2f}s", flush=True)
-
-        if args.index_only:
-            def _safe_count(fn):
-                try:
-                    return int(fn())
-                except Exception:
-                    return None
-
-            graph_vertices = _safe_count(lambda: hippo.graph.vcount())
-            graph_edges = _safe_count(lambda: hippo.graph.ecount())
-            num_chunks = _safe_count(lambda: len(hippo.chunk_embedding_store.get_all_ids()))
-            num_entities = _safe_count(lambda: len(hippo.entity_embedding_store.get_all_ids()))
-            num_facts = _safe_count(lambda: len(hippo.fact_embedding_store.get_all_ids()))
-
-            graph_info = None
-            try:
-                graph_info = hippo.get_graph_info()
-            except Exception as exc:
-                print(f"[HippoRAG 2 | {args.dataset}] Warning: get_graph_info failed: {exc}", flush=True)
-
-            out_path = Path(args.out)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            payload = {
-                "baseline": "hipporag2",
-                "mode": "offline_index_only",
-                "label": f"Official HippoRAG 2 ({args.embedding_model.removeprefix('Transformers/')} + {args.llm_model})",
-                "dataset": args.dataset,
-                "num_queries": len(examples),
-                "corpus_passages": len(corpus),
-                "num_indexed_chunks": num_chunks,
-                "num_entities": num_entities,
-                "num_facts": num_facts,
-                "graph_vertices": graph_vertices,
-                "graph_edges": graph_edges,
-                "index_seconds": index_sec,
-                "save_dir": os.path.join(args.save_dir, args.dataset),
-                "graph_info": graph_info,
-            }
-            out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        if args.retrieve_only:
+            t_load0 = time.perf_counter()
+            hippo.prepare_retrieval_objects()
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+            load_sec = round(time.perf_counter() - t_load0, 2)
+            index_sec = round(float(args.index_seconds), 2) if args.index_seconds is not None else 0.0
             print(
-                f"[HippoRAG 2 | {args.dataset}] OFFLINE INDEX ONLY COMPLETE | "
-                f"Index={index_sec}s | V={graph_vertices} | E={graph_edges} | "
-                f"Entities={num_entities} | Facts={num_facts} -> {out_path}",
+                f"[HippoRAG 2 | {args.dataset}] Loaded pre-built index in {load_sec:.2f}s "
+                f"(recorded offline index_seconds={index_sec:.2f}s)",
                 flush=True,
             )
-            return
+        else:
+            hippo.index(docs=passage_texts)
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+            index_sec = round(time.perf_counter() - t_idx0, 2)
+            print(f"[HippoRAG 2 | {args.dataset}] Indexing finished in {index_sec:.2f}s", flush=True)
+
+            if args.index_only:
+                def _safe_count(fn):
+                    try:
+                        return int(fn())
+                    except Exception:
+                        return None
+
+                graph_vertices = _safe_count(lambda: hippo.graph.vcount())
+                graph_edges = _safe_count(lambda: hippo.graph.ecount())
+                num_chunks = _safe_count(lambda: len(hippo.chunk_embedding_store.get_all_ids()))
+                num_entities = _safe_count(lambda: len(hippo.entity_embedding_store.get_all_ids()))
+                num_facts = _safe_count(lambda: len(hippo.fact_embedding_store.get_all_ids()))
+
+                graph_info = None
+                try:
+                    graph_info = hippo.get_graph_info()
+                except Exception as exc:
+                    print(f"[HippoRAG 2 | {args.dataset}] Warning: get_graph_info failed: {exc}", flush=True)
+
+                out_path = Path(args.out)
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                payload = {
+                    "baseline": "hipporag2",
+                    "mode": "offline_index_only",
+                    "label": f"Official HippoRAG 2 ({args.embedding_model.removeprefix('Transformers/')} + {args.llm_model})",
+                    "dataset": args.dataset,
+                    "num_queries": len(examples),
+                    "corpus_passages": len(corpus),
+                    "num_indexed_chunks": num_chunks,
+                    "num_entities": num_entities,
+                    "num_facts": num_facts,
+                    "graph_vertices": graph_vertices,
+                    "graph_edges": graph_edges,
+                    "index_seconds": index_sec,
+                    "save_dir": os.path.join(args.save_dir, args.dataset),
+                    "graph_info": graph_info,
+                }
+                out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+                print(
+                    f"[HippoRAG 2 | {args.dataset}] OFFLINE INDEX ONLY COMPLETE | "
+                    f"Index={index_sec}s | V={graph_vertices} | E={graph_edges} | "
+                    f"Entities={num_entities} | Facts={num_facts} -> {out_path}",
+                    flush=True,
+                )
+                return
 
         queries = [ex.question for ex in examples]
         t_ret0 = time.perf_counter()
