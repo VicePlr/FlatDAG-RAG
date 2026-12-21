@@ -43,9 +43,9 @@ Evaluated under a unified open-corpus protocol (`seed = 42`, see [`benchmarks/ba
 | *Graph-RAG Baselines (Official Code)* | | | | | | | | |
 | G³RAG (Pure, `β=0.7`) | 7.12% | 36.76% | 30.80% | 47.30% | 64.50% | 74.80% | 34.14% | 52.95% |
 | G³RAG (+CE Seed) | 8.62% | 41.38% | 32.60% | 50.10% | 74.90% | 82.95% | 38.71% | 58.14% |
-| Official LinearRAG (`mpnet + trf`) | 17.25% | 48.03% | 61.30% | 78.60% | 68.30% | 81.95% | 48.95% | 69.53% |
-| Official GFM-RAG (`GFM-RAG-8M`) | 16.50% | 44.56% | 67.00% | 83.85% | 77.50% | 85.85% | 53.67% | 71.42% |
-| Official HippoRAG 2 (`BGE + Qwen7B`) | 22.50% | 52.34% | 64.60% | 84.95% | 84.90% | 91.80% | 57.33% | 76.36% |
+| LinearRAG (`mpnet + trf`) | 17.25% | 48.03% | 61.30% | 78.60% | 68.30% | 81.95% | 48.95% | 69.53% |
+| GFM-RAG (`GFM-RAG-8M`) | 16.50% | 44.56% | 67.00% | 83.85% | 77.50% | 85.85% | 53.67% | 71.42% |
+| HippoRAG 2 (`BGE + Qwen7B`) | 22.50% | 52.34% | 64.60% | 84.95% | 84.90% | 91.80% | 57.33% | 76.36% |
 | *Ours — Graph-Free Query-Side DAG* | | | | | | | | |
 | **FlatDAG-RAG (0-CE)** | <u>37.88%</u> | **68.51%** | <u>71.60%</u> | <u>86.83%</u> | 88.60% | 93.85% | <u>66.03%</u> | <u>83.06%</u> |
 | **FlatDAG-RAG (+CA1-CE)** | **38.75%** | **68.51%** | **76.50%** | **89.75%** | **94.10%** | **96.85%** | **69.78%** | **85.04%** |
@@ -54,9 +54,9 @@ Evaluated under a unified open-corpus protocol (`seed = 42`, see [`benchmarks/ba
 
 | Method | MuSiQue (`10,347` docs) | 2Wiki (`6,403` docs) | HotpotQA (`9,603` docs) |
 | :--- | :---: | :---: | :---: |
-| Official HippoRAG 2 (OpenIE + KG) | 11,221.8 s | ~17,007.0 s | 11,239.2 s |
-| Official GFM-RAG 8M (OpenIE + KG + PyG) | 10,804.4 s | 9,545.5 s | 13,710.4 s |
-| Official LinearRAG (`mpnet + spaCy trf`) | 608.2 s | 279.9 s | 413.7 s |
+| HippoRAG 2 (OpenIE + KG) | 11,221.8 s | ~17,007.0 s | 11,239.2 s |
+| GFM-RAG 8M (OpenIE + KG + PyG) | 10,804.4 s | 9,545.5 s | 13,710.4 s |
+| LinearRAG (`mpnet + spaCy trf`) | 608.2 s | 279.9 s | 413.7 s |
 | **FlatDAG-RAG (Graph-Free Flat Index)** | **96.8 s** | **73.0 s** | **104.5 s** |
 
 ---
