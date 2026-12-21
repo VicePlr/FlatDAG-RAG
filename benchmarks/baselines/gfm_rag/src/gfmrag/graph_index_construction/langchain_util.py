@@ -26,7 +26,7 @@ def init_langchain_model(
             model=model_name,
             temperature=temperature,
             max_retries=max_retries,
-            timeout=timeout,
+            timeout=max(timeout, 180),
             **kwargs,
         )
     elif llm == "openai":

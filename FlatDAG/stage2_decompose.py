@@ -11,6 +11,10 @@ from typing import Any, Dict, List, Optional, Tuple
 import torch
 
 _SLOT_FIND_RE = re.compile(r"\[SLOT_(\d+)\]")
+_HASH_SLOT_RE = re.compile(r"#(\d+)")
+_STEP_PREFIX_RE = re.compile(r"^\s*(\d+)\s*[:\.\)]\s*(.+)$")
+
+T5_DECOMPOSE_PREFIX = "Decompose into sub-questions: "
 
 # Synthetic few-shot examples with zero overlap with MuSiQue, HotpotQA, or 2WikiMultiHopQA dev sets.
 FEW_SHOT_DAG_EXAMPLES: List[Tuple[str, Dict[str, Any]]] = [
@@ -470,6 +474,205 @@ class LLMQuestionDecomposer:
             "avg_input_tokens_per_query": round(total_in / n_unique, 2),
             "avg_output_tokens_per_query": round(total_out / n_unique, 2),
             "avg_total_tokens_per_query": round(total_toks / n_unique, 2),
+        }
+        return plans, stats
+
+
+# ---------------------------------------------------------------------------
+# Compact T5-Native DAG Serialization & Fine-Tuned FLAN-T5 Decomposer
+# ---------------------------------------------------------------------------
+
+
+def format_musique_decomp_as_t5_target(decomp: List[Dict[str, Any]]) -> str:
+    """Convert MuSiQue gold `question_decomposition` into a compact T5-vocab-safe DAG string.
+
+    Uses `1: <q1> ;; 2: <q2 with #1>` so every character is native to T5's SentencePiece vocab
+    (avoiding `{`/`}` `<unk>` corruption) and target length is ~3x shorter than JSON.
+    """
+    if not decomp:
+        return ""
+    id_remap: Dict[int, int] = {}
+    parts: List[str] = []
+    for pos, step in enumerate(decomp, start=1):
+        raw_id = int(step.get("id", pos))
+        id_remap[raw_id] = pos
+        q_txt = re.sub(r"\s+", " ", str(step.get("question", "")).strip())
+        if not q_txt:
+            continue
+        remapped = _HASH_SLOT_RE.sub(
+            lambda m: f"#{id_remap.get(int(m.group(1)), int(m.group(1)))}", q_txt
+        )
+        parts.append(f"{pos}: {remapped}")
+    return " ;; ".join(parts)
+
+
+def parse_t5_dag_response(question: str, raw_text: str, max_nodes: int = 5) -> DAGPlan:
+    """Parse compact T5 output (`1: Q1 ;; 2: Q2 #1`) into a validated topological `DAGPlan`."""
+    cleaned = (raw_text or "").strip()
+    if not cleaned:
+        return _fallback_single_node_plan(question)
+
+    raw_steps = [seg.strip() for seg in re.split(r"\s*;;\s*", cleaned) if seg.strip()]
+    if not raw_steps:
+        return _fallback_single_node_plan(question)
+
+    id_remap: Dict[int, int] = {}
+    parsed_specs: List[Tuple[int, str]] = []
+    for pos, seg in enumerate(raw_steps[:max_nodes], start=1):
+        m = _STEP_PREFIX_RE.match(seg)
+        if m:
+            orig_id = int(m.group(1))
+            tmpl = m.group(2).strip()
+        else:
+            orig_id = pos
+            tmpl = seg
+        if not tmpl:
+            continue
+        id_remap[orig_id] = len(parsed_specs) + 1
+        parsed_specs.append((orig_id, tmpl))
+
+    if not parsed_specs:
+        return _fallback_single_node_plan(question)
+
+    nodes: List[DAGSubGoal] = []
+    slot_to_layer: Dict[int, int] = {}
+    for orig_id, tmpl in parsed_specs:
+        new_sid = id_remap[orig_id]
+        # Convert both `#k` and `[SLOT_k]` references to contiguous `[SLOT_new]`
+        converted = _HASH_SLOT_RE.sub(
+            lambda m: f"[SLOT_{id_remap.get(int(m.group(1)), int(m.group(1)))}]", tmpl
+        )
+        converted = _SLOT_FIND_RE.sub(
+            lambda m: f"[SLOT_{id_remap.get(int(m.group(1)), int(m.group(1)))}]", converted
+        )
+        # Reject invalid self/forward placeholder references
+        if any(int(m.group(1)) >= new_sid for m in _SLOT_FIND_RE.finditer(converted)):
+            return _fallback_single_node_plan(question)
+        deps = sorted({int(m.group(1)) for m in _SLOT_FIND_RE.finditer(converted) if int(m.group(1)) < new_sid})
+        layer = 1 if not deps else (1 + max(slot_to_layer[d] for d in deps))
+        slot_to_layer[new_sid] = layer
+        nodes.append(DAGSubGoal(slot_id=new_sid, template=converted, depends_on=deps, layer=layer))
+
+    if len(nodes) <= 1 or not any(n.layer == 1 and n.slot_id != nodes[-1].slot_id for n in nodes):
+        return _fallback_single_node_plan(question, is_direct_comp=(len(nodes) == 1))
+
+    return DAGPlan(
+        is_decomposed=True,
+        nodes=nodes,
+        num_layers=max(n.layer for n in nodes),
+        is_direct_comp=False,
+    )
+
+
+class FlanT5QuestionDecomposer:
+    """Lightweight fine-tuned FLAN-T5-Large (~780M) Stage 2 DAG question decomposer."""
+
+    def __init__(
+        self,
+        model_path: str,
+        device: Optional[str] = None,
+        dtype: Optional[torch.dtype] = None,
+        max_nodes: int = 5,
+        max_input_length: int = 192,
+    ):
+        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+
+        self.model_path = str(model_path)
+        self.max_nodes = max_nodes
+        self.max_input_length = max_input_length
+        self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        self.tokenizer = AutoTokenizer.from_pretrained(self.model_path)
+        load_kwargs: Dict[str, Any] = {}
+        if dtype is not None:
+            load_kwargs["torch_dtype"] = dtype
+        self.model = AutoModelForSeq2SeqLM.from_pretrained(self.model_path, **load_kwargs).to(self.device)
+        self.model.eval()
+
+    @torch.inference_mode()
+    def _generate_chunk(self, prompts: List[str], max_new_tokens: int = 192) -> Tuple[List[str], List[int], List[int]]:
+        enc = self.tokenizer(
+            prompts,
+            return_tensors="pt",
+            padding=True,
+            truncation=True,
+            max_length=self.max_input_length,
+        ).to(self.device)
+        in_counts = [int(x) for x in enc["attention_mask"].sum(dim=1).tolist()]
+        gen = self.model.generate(
+            **enc,
+            max_new_tokens=max_new_tokens,
+            do_sample=False,
+            num_beams=1,
+        )
+        pad_id = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else 0
+        out_counts = [int((row != pad_id).sum().item()) for row in gen]
+        texts = [t.strip() for t in self.tokenizer.batch_decode(gen, skip_special_tokens=True)]
+        return texts, in_counts, out_counts
+
+    @torch.inference_mode()
+    def decompose_batch(
+        self,
+        questions: List[str],
+        batch_size: int = 32,
+        max_new_tokens: int = 192,
+        log_every: int = 200,
+    ) -> Tuple[List[DAGPlan], Dict[str, Any]]:
+        """Decompose questions into validated `DAGPlan` objects and collect token & parse stats."""
+        unique_qs: List[str] = []
+        q_to_uidx: Dict[str, int] = {}
+        for q in questions:
+            q_clean = q.strip()
+            if q_clean not in q_to_uidx:
+                q_to_uidx[q_clean] = len(unique_qs)
+                unique_qs.append(q_clean)
+
+        prompts = [f"{T5_DECOMPOSE_PREFIX}{q}" for q in unique_qs]
+        raw_outputs: List[str] = []
+        in_toks: List[int] = []
+        out_toks: List[int] = []
+        cur_bs = max(1, batch_size)
+        pos = 0
+        while pos < len(prompts):
+            end = min(len(prompts), pos + cur_bs)
+            try:
+                chunk_out, chunk_in, chunk_out_cnt = self._generate_chunk(prompts[pos:end], max_new_tokens=max_new_tokens)
+                raw_outputs.extend(chunk_out)
+                in_toks.extend(chunk_in)
+                out_toks.extend(chunk_out_cnt)
+                pos = end
+                if log_every > 0 and (pos % log_every < cur_bs or pos == len(prompts)):
+                    print(f"  [Stage 2 FLAN-T5 Decompose] {pos}/{len(prompts)} unique questions done (bs={cur_bs})", flush=True)
+            except torch.cuda.OutOfMemoryError:
+                torch.cuda.empty_cache()
+                if cur_bs == 1:
+                    raw_outputs.append("")
+                    in_toks.append(0)
+                    out_toks.append(0)
+                    pos += 1
+                else:
+                    cur_bs = max(1, cur_bs // 2)
+
+        unique_plans: List[DAGPlan] = []
+        decomposed_ok = 0
+        for q_str, raw_out in zip(unique_qs, raw_outputs):
+            plan = parse_t5_dag_response(q_str, raw_out, max_nodes=self.max_nodes)
+            if plan.is_decomposed:
+                decomposed_ok += 1
+            unique_plans.append(plan)
+
+        plans = [unique_plans[q_to_uidx[q.strip()]] for q in questions]
+        n_unique = max(1, len(unique_qs))
+        total_in, total_out = int(sum(in_toks)), int(sum(out_toks))
+        stats: Dict[str, Any] = {
+            "model": self.model_path,
+            "total_questions": len(questions),
+            "unique_questions": len(unique_qs),
+            "decomposed_count": decomposed_ok,
+            "decomposed_pct": round(decomposed_ok / n_unique * 100.0, 2),
+            "total_input_tokens": total_in,
+            "total_output_tokens": total_out,
+            "avg_input_tokens_per_query": round(total_in / n_unique, 2),
+            "avg_output_tokens_per_query": round(total_out / n_unique, 2),
         }
         return plans, stats
 

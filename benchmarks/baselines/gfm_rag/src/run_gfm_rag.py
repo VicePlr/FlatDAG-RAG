@@ -126,6 +126,7 @@ def main() -> None:
     parser.add_argument("--index_only", action="store_true", help="Only run offline indexing and skip online retrieval")
     parser.add_argument("--retrieve_only", action="store_true", help="Load existing pre-built index and run online GNN retrieval only")
     parser.add_argument("--index_seconds", type=float, default=None, help="Recorded offline index_seconds when using --retrieve_only")
+    parser.add_argument("--prior_index_seconds", type=float, default=0.0, help="Prior offline indexing seconds to add when resuming from cached OpenIE")
     args = parser.parse_args()
 
     os.environ.setdefault("OPENAI_API_KEY", "EMPTY")
@@ -197,7 +198,10 @@ def main() -> None:
     if torch.cuda.is_available():
         torch.cuda.synchronize()
     elapsed_idx = round(time.perf_counter() - t_idx0, 2)
-    index_sec = round(float(args.index_seconds), 2) if (args.retrieve_only and args.index_seconds is not None) else elapsed_idx
+    if args.retrieve_only and args.index_seconds is not None:
+        index_sec = round(float(args.index_seconds), 2)
+    else:
+        index_sec = round(elapsed_idx + float(args.prior_index_seconds), 2)
 
     num_nodes = int(retriever.graph.num_nodes)
     num_edges = int(retriever.graph.num_edges)

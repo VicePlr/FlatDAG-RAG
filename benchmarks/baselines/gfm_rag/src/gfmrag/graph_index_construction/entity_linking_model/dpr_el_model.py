@@ -145,8 +145,20 @@ class DPRELModel(BaseELModel):
             normalize_embeddings=self.normalize,
             batch_size=self.batch_size,
         )
-        scores = ner_entity_embeddings @ self.entity_embeddings.T
-        top_k_scores, top_k_values = torch.topk(scores, topk, dim=-1)
+        k = min(topk, self.entity_embeddings.size(0))
+        chunk_size = 1024
+        top_k_scores_list = []
+        top_k_values_list = []
+        ent_emb_t = self.entity_embeddings.T
+        for start in range(0, ner_entity_embeddings.size(0), chunk_size):
+            chunk = ner_entity_embeddings[start : start + chunk_size]
+            chunk_scores = chunk @ ent_emb_t
+            cs, cv = torch.topk(chunk_scores, k, dim=-1)
+            top_k_scores_list.append(cs.cpu())
+            top_k_values_list.append(cv.cpu())
+            del chunk_scores
+        top_k_scores = torch.cat(top_k_scores_list, dim=0)
+        top_k_values = torch.cat(top_k_values_list, dim=0)
         linked_entity_dict: dict[str, list] = {}
         for i in range(len(ner_entity_list)):
             linked_entity_dict[ner_entity_list[i]] = []
@@ -154,13 +166,15 @@ class DPRELModel(BaseELModel):
             sorted_score = top_k_scores[i]
             sorted_indices = top_k_values[i]
             max_score = sorted_score[0].item()
+            denom = max_score if abs(max_score) > 1e-12 else 1.0
 
             for score, top_k_index in zip(sorted_score, sorted_indices):
+                s_val = score.item()
                 linked_entity_dict[ner_entity_list[i]].append(
                     {
-                        "entity": self.entity_list[top_k_index],
-                        "score": score.item(),
-                        "norm_score": score.item() / max_score,
+                        "entity": self.entity_list[top_k_index.item()],
+                        "score": s_val,
+                        "norm_score": s_val / denom,
                     }
                 )
         return linked_entity_dict

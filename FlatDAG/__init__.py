@@ -20,15 +20,19 @@ from .stage1_indexing import (
 from .stage2_decompose import (
     DECOMPOSE_SYSTEM_PROMPT,
     FEW_SHOT_DAG_EXAMPLES,
+    T5_DECOMPOSE_PREFIX,
     DAGPlan,
     DAGPlanV32,
     DAGSubGoal,
+    FlanT5QuestionDecomposer,
     LLMQuestionDecomposer,
     build_dag_plan_v32,
     build_fallback_plan,
+    format_musique_decomp_as_t5_target,
     instantiate_dag_template,
     load_decomposed_plans,
     parse_llm_dag_response,
+    parse_t5_dag_response,
     save_decomposed_plans,
 )
 from .stage3_retrieve import NeuralSpanBinderBeam2, RetrieveCycleMixin
