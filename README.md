@@ -82,9 +82,7 @@ Evaluated under a unified open-corpus protocol (`seed = 42`, see [`benchmarks/ba
 │       ├── linearrag/                   # Official DEEP-PolyU/LinearRAG
 │       ├── hipporag2/                   # Official OSU-NLP-Group/HippoRAG (3/3 complete)
 │       └── gfm_rag/                     # Official RManLuo/gfm-rag v2.0.0 (3/3 complete)
-├── colab/                               # Google Colab GPU runner notebook & setup guide
 ├── papers/                              # 8 surveyed SOTA non-agentic RAG papers + audit report
-├── kaggle_reuse_guide.md                # Reusable Kaggle kernel slugs & mount snippets
 └── requirements.txt
 ```
 
@@ -101,10 +99,6 @@ pip install -r requirements.txt
 
 ### Interactive Benchmark Dashboard
 Open [`benchmarks/dashboard/result_table.html`](./benchmarks/dashboard/result_table.html) directly in any browser (self-contained HTML with research-paper `booktabs` tables, **bold** best / <u>underlined</u> second-best highlighting, benchmark switcher, optional reference-delta view, all 7 ablation studies, and Per-Hop Rank Box Plots).
-
-### Google Colab GPU Runner
-Open [`colab/FlatDAG_Colab_Runner.ipynb`](./colab/FlatDAG_Colab_Runner.ipynb) directly in Google Colab:
-- https://colab.research.google.com/github/VicePlr/FlatDAG-RAG/blob/main/colab/FlatDAG_Colab_Runner.ipynb
 
 ### Minimal Python Usage
 ```python

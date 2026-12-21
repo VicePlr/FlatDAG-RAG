@@ -3,6 +3,7 @@
 guide.md
 kaggle_reuse_guide.md
 ssh_guide.md
+colab/
 
 # Virtual environments & caches
 .venv/
