@@ -1,6 +1,8 @@
 # Secrets & local guides
 .env
 guide.md
+kaggle_reuse_guide.md
+ssh_guide.md
 
 # Virtual environments & caches
 .venv/
