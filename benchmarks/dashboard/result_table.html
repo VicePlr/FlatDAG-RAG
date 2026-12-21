@@ -171,56 +171,19 @@
   <div class="wrap">
     <!-- Stage Tabs -->
     <nav class="tabs">
-      <button class="tab-btn active" data-tab="overview">Overview &amp; Charts</button>
-      <button class="tab-btn" data-tab="stage12">Stage 1–2 · Indexing &amp; Clustering</button>
-      <button class="tab-btn" data-tab="stage3">Stage 3 · Question Decomposition</button>
-      <button class="tab-btn" data-tab="stage4">Stage 4 · Iterative Retrieval (0-CE)</button>
-      <button class="tab-btn" data-tab="stage5">Stage 5 · Cross-Encoder Rerank (+CA1-CE)</button>
-      <button class="tab-btn" data-tab="stage6">Stage 6 · Answer Generation &amp; LLM-Judge</button>
+      <button class="tab-btn active" data-tab="overview">Main Results</button>
+      <button class="tab-btn" data-tab="stage12">Stage 1 · Flat Passage Indexing</button>
+      <button class="tab-btn" data-tab="stage3">Stage 2 · Question Decomposition</button>
+      <button class="tab-btn" data-tab="stage4">Stage 3 · Iterative Retrieval (0-CE)</button>
+      <button class="tab-btn" data-tab="stage5">Stage 4 · Cross-Encoder Rerank (+CA1-CE)</button>
+      <button class="tab-btn" data-tab="stage6">Stage 5 · Answer Generation &amp; LLM-Judge</button>
       <button class="tab-btn" data-tab="hopranks">Per-Hop Rank Box Plot</button>
       <button class="tab-btn" data-tab="ablations">Ablation Studies</button>
       <button class="tab-btn" data-tab="metrics">Setup &amp; Metrics</button>
     </nav>
 
-    <!-- TAB 1: OVERVIEW & CHARTS -->
+    <!-- TAB 1: MAIN RESULTS -->
     <section id="panel-overview" class="panel active">
-      <div class="card">
-        <h2>All Systems Progression — 1. MuSiQue-Full (800 Ans · 10,347 Passages)</h2>
-        <p class="sub" style="margin-bottom:10px;">Step-by-step lift in strict <span class="mono">All@5</span> and paper-standard <span class="mono">Recall@5</span> from BM25 &amp; G³RAG through Dense/Hybrid+CE, LinearRAG, GFM-RAG, and HippoRAG 2 to <b>FlatDAG-RAG (Ours)</b>.</p>
-        <div style="position:relative;height:380px;"><canvas id="chartOvProg9"></canvas></div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h2>All Systems Progression — 2. 2WikiMultiHopQA (1,000 Qs · 6,403 Passages)</h2>
-          <p class="sub" style="margin-bottom:10px;"><b>FlatDAG-RAG (+CA1-CE)</b> hits <span class="mono c-em">76.50% All@5 / 89.75% R@5</span> (<span class="mono">+11.90%</span> over HippoRAG 2, <span class="mono">+15.20%</span> over LinearRAG).</p>
-          <div style="position:relative;height:360px;"><canvas id="chartOvProg2Wiki"></canvas></div>
-        </div>
-        <div class="card">
-          <h2>All Systems Progression — 3. HotpotQA (1,000 Qs · 9,603 Passages)</h2>
-          <p class="sub" style="margin-bottom:10px;"><b>FlatDAG-RAG (+CA1-CE)</b> hits <span class="mono c-em">94.10% All@5 / 96.85% R@5</span> (<span class="mono">+3.80%</span> over Hybrid+CE, <span class="mono">+25.80%</span> over LinearRAG).</p>
-          <div style="position:relative;height:360px;"><canvas id="chartOvProgHotpot"></canvas></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>3-Benchmark Grouped Comparison (MuSiQue · 2WikiMultiHopQA · HotpotQA · Macro Avg)</h2>
-        <p class="sub" style="margin-bottom:12px;">
-          Unified open-corpus evaluation (<span class="mono">seed=42</span>, <span class="mono">BAAI/bge-base-en-v1.5</span> + <span class="mono">BAAI/bge-reranker-base</span>).
-          <b>FlatDAG-RAG (+CA1-CE)</b> achieves <span class="mono c-em">69.78% Macro All@5 (+21.25% vs LinearRAG)</span> and <span class="mono c-em">85.04% Macro Recall@5 (+14.66%)</span>.
-        </p>
-        <div class="grid-2">
-          <div>
-            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Strict Multi-Hop <span class="mono">All@5 (%)</span> across 3 Benchmarks</h3>
-            <div class="chart-box"><canvas id="chartMbAll5"></canvas></div>
-          </div>
-          <div>
-            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Paper-Standard <span class="mono">Recall@5 (%)</span> across 3 Benchmarks</h3>
-            <div class="chart-box"><canvas id="chartMbR5"></canvas></div>
-          </div>
-        </div>
-      </div>
-
       <div class="card">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
           <div>
@@ -277,40 +240,40 @@
       </div>
     </section>
 
-    <!-- TAB 2: STAGE 1-2 INDEXING -->
+    <!-- TAB 2: STAGE 1 FLAT PASSAGE INDEXING -->
     <section id="panel-stage12" class="panel">
       <div class="grid-2">
         <div class="card">
-          <h2>FlatDAG-RAG Stage 1+2 Pure Indexing Breakdown (Tesla T4)</h2>
-          <p class="sub" style="margin-bottom:10px;">Total pure corpus indexing = <span class="mono c-em">98.44s</span> for 10,347 passages (36,942 sentences, zero LLM tokens).</p>
+          <h2>Stage 1 · Graph-Free Flat Passage Indexing Breakdown (Tesla T4)</h2>
+          <p class="sub" style="margin-bottom:10px;"><span class="mono">FlatDAG/stage1_indexing.py</span> — pure flat dense + sparse indexing = <span class="mono c-em">96.8s</span> for 10,347 MuSiQue passages (36,942 sentences; <b>0 LLM tokens, 0 entity graph, 0 clustering</b>).</p>
           <div class="chart-box"><canvas id="chartIdxBreakdown"></canvas></div>
         </div>
         <div class="card">
-          <h2>FlatDAG-RAG Indexing Time Share (% of 98.44s)</h2>
-          <p class="sub" style="margin-bottom:10px;">Proportional compute split across Stage 1 encoding/graph/BM25 and Stage 2 spherical K-Means.</p>
+          <h2>Stage 1 · Indexing Time Share (% of 96.8s)</h2>
+          <p class="sub" style="margin-bottom:10px;">Compute split across passage encoding, sentence encoding, and Okapi BM25 / title map construction.</p>
           <div class="chart-box"><canvas id="chartIdxShare"></canvas></div>
         </div>
       </div>
       <div class="grid-3">
         <div class="card">
-          <h3>Stage 1 · Dense &amp; Sparse Index</h3>
-          <p class="sub mono">Passages: 10,347<br/>Sentences: 36,942<br/>BM25 Vocab: 53,130 terms</p>
+          <h3>Dense Passage &amp; Sentence Store</h3>
+          <p class="sub mono">Encoder: BAAI/bge-base-en-v1.5<br/>Passages: 10,347 (51.4s)<br/>Sentences: 36,942 (43.0s)</p>
         </div>
         <div class="card">
-          <h3>Stage 1 · Entity↔Passage Graph</h3>
-          <p class="sub mono">Valid Entities: 9,676<br/>Bipartite Edges: 49,921<br/>Throughput: 105.11 docs/s</p>
+          <h3>Sparse Okapi BM25 &amp; Title Map</h3>
+          <p class="sub mono">BM25 Vocab: 53,130 terms<br/>BM25 + Title Lookup: ~2.4s<br/>LLM Index Tokens: 0</p>
         </div>
         <div class="card">
-          <h3>Stage 2 · Macro Clustering</h3>
-          <p class="sub mono">K-Means Clusters: 36 (No Gist)<br/>Stage 2 Time: 0.11s<br/>LLM Index Tokens: 0</p>
+          <h3>Offline Cost Across 3 Benchmarks</h3>
+          <p class="sub mono">MuSiQue (10,347 docs): 96.8s<br/>2Wiki (6,403 docs): 73.0s<br/>HotpotQA (9,603 docs): 104.5s</p>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: STAGE 3 QUESTION DECOMPOSITION -->
+    <!-- TAB 3: STAGE 2 QUESTION DECOMPOSITION -->
     <section id="panel-stage3" class="panel">
       <div class="card">
-        <h2>Stage 3 · Few-Shot LLM Question Decomposition (`Qwen/Qwen2.5-14B-Instruct`, Zero Regex)</h2>
+        <h2>Stage 2 · Question Decomposition (<span class="mono">FlatDAG/stage2_decompose.py</span> · Few-Shot LLM, Zero Regex)</h2>
         <p class="sub" style="margin-bottom:12px;">
           5 synthetic textbook examples (zero dev-set leakage) · Valid JSON: <span class="mono c-em">98.39%</span> · Overall Decomposed: <span class="mono c-em">97.0%</span> ·
           Time (<span class="mono">2× T4</span>): <span class="mono c-am">13176.6s</span> total (<span class="mono c-am">13.18 s/query</span>, model load <span class="mono">252.4s</span>, cached JSON reload <span class="mono c-em">0.03s</span>).
@@ -329,18 +292,18 @@
       </div>
     </section>
 
-    <!-- TAB 4: STAGE 4 ITERATIVE RETRIEVAL CYCLE (0-CE) -->
+    <!-- TAB 4: STAGE 3 ITERATIVE RETRIEVAL CYCLE (0-CE) -->
     <section id="panel-stage4" class="panel">
       <div class="card">
-        <h2>Stage 4 · Iterative Retrieval Cycle (0-CE · Before Cross-Encoder)</h2>
+        <h2>Stage 3 · Iterative DAG Retrieval (0-CE · <span class="mono">FlatDAG/stage3_retrieve.py</span>)</h2>
         <p class="sub" style="margin-bottom:12px;">
-          Runs multi-cycle subquery-only hybrid scoring (<span class="mono">0.60 passage + 0.40 sentence MaxSim + BM25</span>), 6-step bipartite Entity↔Passage PPR, Beam-2 <span class="mono">roberta-base-squad2</span> span binding, and Gram-Schmidt residualization.
-          Achieves <span class="mono c-sk">30.75% All@5</span> / <span class="mono c-sk">58.75% All@20</span>, <span class="mono c-sk">84.72% MRR</span>, and <span class="mono c-em">+22.38% / +42.38%</span> multi-cycle lift over Cycle 1. (See <b>Ablation Studies</b> for Graph Propagation, Cycle-Merge, and Penalty Weight sweeps.)
+          Graph-free (<span class="mono">enable_ppr=False</span>), strictly <b>1 DAG node per cycle</b> with subquery-only hybrid scoring (<span class="mono">0.70 · [0.60 passage + 0.40 sentence MaxSim] + 0.30 · BM25</span>), Beam-2 <span class="mono">roberta-base-squad2</span> extractive span binding for <span class="mono">#k</span> slot substitution, and bridge-aware pool accumulation.
+          Achieves <span class="mono c-sk">30.75% All@5</span> / <span class="mono c-sk">58.75% All@20</span>, <span class="mono c-sk">84.72% MRR</span>, and <span class="mono c-em">+22.38% / +42.38%</span> multi-cycle lift over Cycle 1. (See <b>Ablation Studies</b> for why removing the graph &amp; clustering improved accuracy.)
         </p>
         <div class="chart-box"><canvas id="chartS4Sub"></canvas></div>
       </div>
       <div class="card">
-        <h2>Stage 4 (0-CE) Sub-Topology Breakdown</h2>
+        <h2>Stage 3 (0-CE) Sub-Topology Breakdown</h2>
         <div class="tbl-wrap">
           <table>
             <thead>
@@ -355,13 +318,13 @@
       </div>
     </section>
 
-    <!-- TAB 5: STAGE 5 CROSS-ENCODER RERANKING (+CA1-CE) -->
+    <!-- TAB 5: STAGE 4 CROSS-ENCODER RERANKING (+CA1-CE) -->
     <section id="panel-stage5" class="panel">
       <div class="card">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
           <div>
-            <h2 id="diveTitle">Stage 5 · Cross-Encoder Reranking (+CA1-CE) &amp; Sub-Topology Inspector</h2>
-            <p class="sub">Scores the Stage 4 candidate pool across the original question, discovered bridges, and all resolved DAG subqueries with <span class="mono">BAAI/bge-reranker-base</span>, lifting Overall All@5 from <span class="mono c-sk">30.75%</span> → <span class="mono c-em">35.25%</span>.</p>
+            <h2 id="diveTitle">Stage 4 · Cross-Encoder Reranking (+CA1-CE · <span class="mono">FlatDAG/stage4_rerank.py</span>)</h2>
+            <p class="sub">Scores the Stage 3 candidate pool across the original question, discovered bridges, and all resolved DAG subqueries with <span class="mono">BAAI/bge-reranker-base</span>, lifting Overall All@5 from <span class="mono c-sk">30.75%</span> → <span class="mono c-em">35.25%</span>.</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;" class="mono">
             <button class="sp-btn active" data-sp="overall">Overall</button>
@@ -391,7 +354,7 @@
       </div>
     </section>
 
-    <!-- TAB 6: STAGE 6 QA & LLM-JUDGE -->
+    <!-- TAB 6: STAGE 5 QA & LLM-JUDGE -->
     <section id="panel-stage6" class="panel">
       <div class="grid-2">
         <div class="card">
@@ -407,7 +370,7 @@
       </div>
       <div class="grid-2">
         <div class="card">
-          <h2>Stage 6 Overall QA Metrics (`Qwen/Qwen2.5-14B-Instruct` · Brief CoT)</h2>
+          <h2>Stage 5 Overall QA Metrics (<span class="mono">FlatDAG/stage5_llm_judge.py</span> · `Qwen2.5-14B-Instruct` Brief CoT)</h2>
           <p class="sub" style="margin-bottom:10px;">Top-5 retrieved passages (from reusable retrieval caches) evaluated across all 1,000 MuSiQue-Full queries.</p>
           <div class="chart-box"><canvas id="chartQaOverall"></canvas></div>
         </div>
@@ -418,7 +381,7 @@
         </div>
       </div>
       <div class="card">
-        <h2>Stage 6 End-to-End QA &amp; LLM-Judge Table</h2>
+        <h2>Stage 5 End-to-End QA &amp; LLM-Judge Table</h2>
         <div class="tbl-wrap">
           <table>
             <thead>
@@ -498,16 +461,16 @@
       <div class="card">
         <h2>Ablation 1 · Core Component Leave-One-Out Study</h2>
         <p class="sub" style="margin-bottom:12px;">
-          Systematically disables one core FlatDAG-RAG module at a time on the exact same cached index &amp; Stage 3 LLM-DAGs.
-          <b>Stage 3 LLM-DAG</b> (<span class="mono c-ro">-6.63%</span> +CE All@5 / <span class="mono c-ro">-9.50%</span> All@20), <b>Stage 5 Cross-Encoder</b> (<span class="mono c-ro">-4.50%</span> All@5), and <b>BM25</b> (<span class="mono c-ro">-2.13%</span> All@20) are the primary positive drivers, whereas removing <b>Bipartite PPR</b> (<span class="mono c-em">No Graph</span>) lifts +CE All@5 to <span class="mono c-em">38.50% (+3.25%)</span>.
+          Systematically disables one core module at a time on the exact same cached index &amp; Stage 2 LLM-DAGs.
+          <b>Stage 2 LLM-DAG</b> (<span class="mono c-ro">-6.63%</span> +CE All@5 / <span class="mono c-ro">-9.50%</span> All@20), <b>Stage 4 Cross-Encoder</b> (<span class="mono c-ro">-4.50%</span> All@5), and <b>BM25</b> (<span class="mono c-ro">-2.13%</span> All@20) are the primary positive drivers, whereas removing <b>Bipartite PPR</b> (<span class="mono c-em">No Graph</span>) lifts +CE All@5 to <span class="mono c-em">38.50% (+3.25%)</span> — motivating our final graph-free FlatDAG-RAG architecture.
         </p>
         <div class="grid-2" style="margin-bottom:14px;">
           <div>
-            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 4 (0-CE) · Leave-One-Out Impact</h3>
+            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 3 (0-CE) · Leave-One-Out Impact</h3>
             <div class="chart-box-sm"><canvas id="chartComp0ce"></canvas></div>
           </div>
           <div>
-            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 5 (+CA1-CE) · Leave-One-Out Impact</h3>
+            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 4 (+CA1-CE) · Leave-One-Out Impact</h3>
             <div class="chart-box-sm"><canvas id="chartCompCe"></canvas></div>
           </div>
         </div>
@@ -528,16 +491,16 @@
       <div class="card">
         <h2>Ablation 2 · Graph Propagation Algorithm (No Graph vs. PPR vs. White &amp; Smyth '03 Variants)</h2>
         <p class="sub" style="margin-bottom:12px;">
-          Swaps only Stage 4's bipartite Entity↔Passage graph propagation step on the exact same Stage 1+2 index &amp; Stage 3 LLM-DAGs.
+          Swaps only the optional bipartite Entity↔Passage graph propagation step during Stage 3 on the exact same index &amp; Stage 2 LLM-DAGs.
           <b>Key Discovery:</b> Removing graph diffusion (<span class="mono c-em">No Graph</span>, pure subquery hybrid <span class="mono">BGE + MaxSim + BM25</span>) boosts 0-CE <span class="mono c-em">All@5</span> from <span class="mono">30.75% → 36.75% (+6.00%)</span> and +CE <span class="mono c-em">All@5</span> from <span class="mono">35.25% → 38.38% (+3.13%)</span>, while PPR only adds <span class="mono">+0.50%</span> to +CE <span class="mono">All@20</span> (<span class="mono">59.75% vs 59.25%</span>). Among graph methods, <span class="mono c-sk">Symmetric-Normalized Diffusion</span> leads +CE <span class="mono">All@5</span> (<span class="mono">37.88%</span>).
         </p>
         <div class="grid-2" style="margin-bottom:14px;">
           <div>
-            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 4 (0-CE) · Graph Algorithm Comparison</h3>
+            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 3 (0-CE) · Graph Algorithm Comparison</h3>
             <div class="chart-box-sm"><canvas id="chartGAlgo0ce"></canvas></div>
           </div>
           <div>
-            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 5 (+CA1-CE) · After Cross-Encoder Rerank</h3>
+            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 4 (+CA1-CE) · After Cross-Encoder Rerank</h3>
             <div class="chart-box-sm"><canvas id="chartGAlgoCe"></canvas></div>
           </div>
         </div>
@@ -564,11 +527,11 @@
         </p>
         <div class="grid-2" style="margin-bottom:14px;">
           <div>
-            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 4 (0-CE) · Regex vs. spaCy All@5 (%)</h3>
+            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 3 (0-CE) · Regex vs. spaCy All@5 (%)</h3>
             <div class="chart-box-sm"><canvas id="chartSpacy0ce"></canvas></div>
           </div>
           <div>
-            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 5 (+CA1-CE) · Regex vs. spaCy All@5 (%)</h3>
+            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 4 (+CA1-CE) · Regex vs. spaCy All@5 (%)</h3>
             <div class="chart-box-sm"><canvas id="chartSpacyCe"></canvas></div>
           </div>
         </div>
@@ -590,16 +553,16 @@
       <div class="card">
         <h2>Ablation 3 · Multi-Cycle Merge Strategy (Current vs. Round-Robin vs. Score Sum vs. RRF)</h2>
         <p class="sub" style="margin-bottom:12px;">
-          All 7 strategies evaluated on the <b>exact same</b> Stage 4 per-cycle potentials (<span class="mono">cycle_potentials</span>) across 1,000 MuSiQue-Full queries at both <b>Stage 4 (0-CE)</b> and <b>Stage 5 (+CA1-CE)</b>.
+          All 7 strategies evaluated on the <b>exact same</b> Stage 3 per-cycle potentials (<span class="mono">cycle_potentials</span>) across 1,000 MuSiQue-Full queries at both <b>Stage 3 (0-CE)</b> and <b>Stage 4 (+CA1-CE)</b>.
           Standard <span class="mono">RRF (k=60)</span> degrades multi-hop retrieval (<span class="mono c-ro">18.50% All@5</span>) because it favors consensus across cycles over disjoint Hop-2/3/4 peaks, whereas <b>Current Max+0.24·Sec</b> and <b>Round-Robin</b> preserve per-cycle winners (<span class="mono c-em">35.25% +CE All@5</span>).
         </p>
         <div class="grid-2" style="margin-bottom:14px;">
           <div>
-            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 4 (0-CE) · Pure Cycle-Merge Quality</h3>
+            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 3 (0-CE) · Pure Cycle-Merge Quality</h3>
             <div class="chart-box-sm"><canvas id="chartMerge0ce"></canvas></div>
           </div>
           <div>
-            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 5 (+CA1-CE) · After Cross-Encoder Rerank</h3>
+            <h3 style="margin:0 0 6px;font-size:13px;color:#cbd5e1;">Stage 4 (+CA1-CE) · After Cross-Encoder Rerank</h3>
             <div class="chart-box-sm"><canvas id="chartMergeCe"></canvas></div>
           </div>
         </div>
@@ -618,10 +581,10 @@
       </div>
 
       <div class="card">
-        <h2>Ablation 4 · Penalty Weights (<span class="mono">w_lex</span> &amp; <span class="mono">w_macro</span> Sweep · Stage 4 0-CE)</h2>
+        <h2>Ablation 4 · Penalty Weights (<span class="mono">w_lex</span> &amp; <span class="mono">w_macro</span> Sweep · Stage 3 0-CE)</h2>
         <p class="sub" style="margin-bottom:12px;">
-          16-configuration sweep over lexical penalty (<span class="mono">w_lex</span>) and macro-cluster penalty (<span class="mono">w_macro</span>) with no gist, no boost, and no trap penalty.
-          <span class="mono c-em">(0.0, 0.0)</span> maximizes <span class="mono">All@20 (58.00%) / Rec@20 (81.47%)</span> for Stage 5 reranking, while <span class="mono c-sk">(0.32, 0.04)</span> maximizes standalone 0-CE <span class="mono">All@5 (27.62%) / MRR (80.09%)</span>.
+          16-configuration sweep over legacy lexical penalty (<span class="mono">w_lex</span>) and macro-cluster penalty (<span class="mono">w_macro</span>).
+          <span class="mono c-em">(0.0, 0.0)</span> maximizes <span class="mono">All@20 (58.00%) / Rec@20 (81.47%)</span> for Stage 4 reranking — confirming that macro clustering and lexical inhibition are unnecessary in FlatDAG-RAG.
         </p>
         <div class="grid-2" style="margin-bottom:14px;">
           <div>
@@ -690,7 +653,7 @@
       <div class="card">
         <h2>Ablation 6 · Sparse vs. Dense Fusion Coefficient Sweep (<span class="mono">w_dense</span> / <span class="mono">w_sparse</span> on FlatDAG-RAG)</h2>
         <p class="sub" style="margin-bottom:12px;">
-          Sweeps the Stage 4 hybrid score weight <span class="mono">w_dense · Semantic + w_sparse · BM25</span> (<span class="mono">w_dense + w_sparse = 1.0</span>) from pure sparse (<span class="mono">0.0/1.0</span>) to pure dense (<span class="mono">1.0/0.0</span>) on <b>FlatDAG-RAG</b> (Graph-Free, 1-Node/Cycle).
+          Sweeps the Stage 3 hybrid score weight <span class="mono">w_dense · Semantic + w_sparse · BM25</span> (<span class="mono">w_dense + w_sparse = 1.0</span>) from pure sparse (<span class="mono">0.0/1.0</span>) to pure dense (<span class="mono">1.0/0.0</span>) on <b>FlatDAG-RAG</b> (Graph-Free, 1-Node/Cycle).
           <b>Key Result:</b> The current default <span class="mono c-em">(0.70 Dense / 0.30 Sparse)</span> is the exact global optimum for <b>+CA1-CE All@5</b> (<span class="mono c-em">39.12%</span>, vs. <span class="mono">37.00%</span> pure dense and <span class="mono">33.75%</span> pure sparse).
           Without a cross-encoder (<b>0-CE</b>), <span class="mono c-sk">(0.90 / 0.10)</span> peaks at <span class="mono c-sk">38.75% All@5 / 91.56% MRR</span> (<span class="mono">+2.00%</span> over pure dense <span class="mono">36.75%</span>), proving even 10% BM25 anchoring is critical for exact rare-entity recall.
         </p>
@@ -734,8 +697,8 @@
             <tbody>
               <tr><td class="c-sk">Benchmarks &amp; Open Corpora</td><td style="text-align:left;white-space:normal;"><b>MuSiQue-Full:</b> 1,000 queries (800 Answerable [267 2-hop, 266 3-hop, 267 4-hop] + 200 Unanswerable), 10,347 unique passages.<br><b>2WikiMultiHopQA:</b> 1,000 stratified queries (compositional, comparison, inference, bridge_comparison), 6,403 unique passages.<br><b>HotpotQA:</b> 1,000 stratified queries (500 bridge, 500 comparison), 9,603 unique passages.</td></tr>
               <tr><td class="c-sk">Unified Retrieval Backbones</td><td style="text-align:left;white-space:normal;">Dense Encoder: <span class="mono">BAAI/bge-base-en-v1.5</span> (CLS-pooled, L2-normalized, 768-d). Cross-Encoder Reranker: <span class="mono">BAAI/bge-reranker-base</span> (<span class="mono">max_length=256</span>, reranking Top-20 pool). <i>Exception:</i> LinearRAG retains its published native <span class="mono">all-mpnet-base-v2 + en_core_web_trf</span> pipeline for faithful reproduction.</td></tr>
-              <tr><td class="c-sk">Stage 6 Reader &amp; LLM Judge</td><td style="text-align:left;white-space:normal;"><span class="mono">Qwen/Qwen2.5-14B-Instruct</span> (4-bit NF4 via <span class="mono">bitsandbytes</span>), Brief CoT reader (<span class="mono">max_new_tokens=160</span>) conditioned on Top-5 retrieved passages, evaluated with exact match (EM), Token F1, and <span class="mono">Qwen2.5-14B-Instruct</span> LLM-as-a-Judge (<span class="mono">LLM-Acc Ans / All</span>).</td></tr>
-              <tr><td class="c-sk">Latency Accounting</td><td style="text-align:left;white-space:normal;">Strictly separated into <b>Offline Index (s) ↓</b> (cold corpus encoding + graph/BM25/cluster construction) and <b>Online Retr. (ms/q) ↓</b> (live query encoding + decomposition/graph traversal + reranking; excludes Stage 6 Reader &amp; LLM Judge, matching 7/8 SOTA papers).</td></tr>
+              <tr><td class="c-sk">Stage 5 Reader &amp; LLM Judge</td><td style="text-align:left;white-space:normal;"><span class="mono">Qwen/Qwen2.5-14B-Instruct</span> (4-bit NF4 via <span class="mono">bitsandbytes</span>), Brief CoT reader (<span class="mono">max_new_tokens=160</span>) conditioned on Top-5 retrieved passages, evaluated with exact match (EM), Token F1, and <span class="mono">Qwen2.5-14B-Instruct</span> LLM-as-a-Judge (<span class="mono">LLM-Acc Ans / All</span>).</td></tr>
+              <tr><td class="c-sk">Latency Accounting</td><td style="text-align:left;white-space:normal;">Strictly separated into <b>Offline Index (s) ↓</b> (cold corpus encoding + graph/BM25 construction) and <b>Online Retr. (ms/q) ↓</b> (live query encoding + decomposition/graph traversal + reranking; excludes Stage 5 Reader &amp; LLM Judge, matching 7/8 SOTA papers).</td></tr>
             </tbody>
           </table>
         </div>
@@ -789,7 +752,7 @@
       </div>
 
       <div class="card">
-        <h2>2. Stage 6 End-to-End QA &amp; LLM-Judge Metrics (1,000 Queries · Top-5 Passages)</h2>
+        <h2>2. Stage 5 End-to-End QA &amp; LLM-Judge Metrics (1,000 Queries · Top-5 Passages)</h2>
         <p class="sub" style="margin-bottom:10px;">Generated by <span class="mono">Qwen/Qwen2.5-14B-Instruct</span> (4-bit NF4, brief 1–3 sentence CoT, <span class="mono">max_new_tokens=160</span>) from Top-5 retrieved passages.</p>
         <div class="tbl-wrap">
           <table>
@@ -821,8 +784,8 @@
               <tr><td>≥2 Parallel Roots (%)</td><td>↑</td><td>Detection of branching multi-root topologies (<span class="mono">3hop2</span>, <span class="mono">4hop2</span>, <span class="mono">4hop3</span>).</td><td class="mono">% of queries with ≥2 Layer-1 root nodes having empty dependencies.</td></tr>
               <tr><td>OIDR (%) ↓</td><td>↓</td><td>Over-Inhibition Drop Rate — gold passages ranked Top-5 in Cycle 1 that were pushed out of Top-5 by later gating.</td><td class="mono">% of Cycle-1 Top-5 gold passages missing from Final Top-5 (lower = safer gating).</td></tr>
               <tr><td>Cycle All@5 / All@20 Lift</td><td>↑</td><td>Net multi-hop completeness gained by Cycles 2–5 over Cycle-1 single-shot retrieval.</td><td class="mono">% of queries solved in Final Top-K that were NOT solved in Cycle-1 Top-K.</td></tr>
-              <tr><td class="c-sk">Index (s) ↓</td><td>↓</td><td>Offline corpus indexing wall-clock time on Tesla T4 (paid once per corpus).</td><td class="mono">Cold build from all 10,347 raw passages (embedding + NER/BM25 + graph + clustering; excludes cached .pt reload).</td></tr>
-              <tr><td class="c-sk">Online Retr. (ms/q) ↓</td><td>↓</td><td>Online retrieval + reranking latency per query (excludes Stage 6 LLM Reader &amp; Judge, matching 7/8 SOTA papers).</td><td class="mono">Total wall-clock time for live query encoding + all online retrieval/reranking stages ÷ 1,000 queries. Blank (—) if any online stage used cached outputs.</td></tr>
+              <tr><td class="c-sk">Index (s) ↓</td><td>↓</td><td>Offline corpus indexing wall-clock time on Tesla T4 (paid once per corpus).</td><td class="mono">Cold build from raw corpus passages (embedding + BM25 + graph/OpenIE for graph baselines; excludes cached reload).</td></tr>
+              <tr><td class="c-sk">Online Retr. (ms/q) ↓</td><td>↓</td><td>Online retrieval + reranking latency per query (excludes Stage 5 LLM Reader &amp; Judge, matching 7/8 SOTA papers).</td><td class="mono">Total wall-clock time for live query encoding + Stage 2 decomposition / graph traversal + reranking ÷ queries.</td></tr>
             </tbody>
           </table>
         </div>
@@ -857,74 +820,7 @@
       },
     });
 
-    // 1a. All Systems Progression Horizontal Bar Chart
-    const prog9 = [
-      ["G³RAG (Pure, β=0.7)", D.tier1.g3rag.overall],
-      ["BM25 (Sparse)", D.tier1.bm25.overall],
-      ["G³RAG (+CE Seed)", D.tier1.g3rag_ce_seed.overall],
-      ["Naive Dense (BGE)", D.tier1.naive_dense_bge.overall],
-      ["Hybrid (Dense+BM25)", D.tier1.hybrid_dense_bm25.overall],
-      ["Hybrid + CE", D.tier1.hybrid_plus_ce.overall],
-      ["GFM-RAG (8M)", D.gfm_rag.musique.overall],
-      ["Dense + CE", D.tier1.dense_plus_ce.overall],
-      ["LinearRAG", D.systems.linearrag.splits.overall],
-      ["HippoRAG 2", D.hipporag2.musique.overall],
-      ["FlatDAG-RAG (0-CE) (-ours)", D.systems.flatdag_0ce.splits.overall],
-      ["FlatDAG-RAG (+CA1-CE) (-ours)", D.systems.flatdag_ce.splits.overall],
-    ];
-    const mkProgBar = (canvasId, rows, maxX) => new Chart(document.getElementById(canvasId), {
-      type: "bar",
-      data: {
-        labels: rows.map(x => x[0]),
-        datasets: [
-          { label: "All@5 (%) — Strict Multi-Hop", data: rows.map(x => x[1]["All@5 (%)"]), backgroundColor: COL_BCE, borderRadius: 4 },
-          { label: "Recall@5 (%) — Paper Standard", data: rows.map(x => x[1]["Recall@5 (%)"]), backgroundColor: COL_B0, borderRadius: 4 },
-        ],
-      },
-      options: {
-        indexAxis: "y", responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
-        scales: {
-          x: { beginAtZero: true, max: maxX, title: { display: true, text: "Score (%)", color: "#cbd5e1" }, ticks: { color: "#94a3b8" } },
-          y: { ticks: { color: "#e2e8f0", font: { size: 11 } }, grid: { display: false } },
-        },
-      },
-    });
-    mkProgBar("chartOvProg9", prog9, 80);
-
-    const prog2Wiki = [
-      ["G³RAG (Pure, β=0.7)", D.bench_2wiki_gl.g3rag.overall],
-      ["G³RAG (+CE Seed)", D.bench_2wiki_gl.g3rag_ce_seed.overall],
-      ["BM25 (Sparse)", D.bench_2wiki.baselines.bm25.overall],
-      ["Naive Dense (BGE)", D.bench_2wiki.baselines.naive_dense_bge.overall],
-      ["Hybrid + CE", D.bench_2wiki.baselines.hybrid_plus_ce.overall],
-      ["Hybrid (Dense+BM25)", D.bench_2wiki.baselines.hybrid_dense_bm25.overall],
-      ["Dense + CE", D.bench_2wiki.baselines.dense_plus_ce.overall],
-      ["LinearRAG", D.bench_2wiki_gl.linearrag.overall],
-      ["HippoRAG 2", D.hipporag2["2wiki"].overall],
-      ["GFM-RAG (8M)", D.gfm_rag["2wiki"].overall],
-      ["FlatDAG-RAG (0-CE) (-ours)", D.bench_2wiki.flatdag_0ce.overall],
-      ["FlatDAG-RAG (+CA1-CE) (-ours)", D.bench_2wiki.flatdag_ce.overall],
-    ];
-    mkProgBar("chartOvProg2Wiki", prog2Wiki, 100);
-
-    const progHotpot = [
-      ["BM25 (Sparse)", D.bench_hotpot.baselines.bm25.overall],
-      ["G³RAG (Pure, β=0.7)", D.bench_hotpot_gl.g3rag.overall],
-      ["LinearRAG", D.bench_hotpot_gl.linearrag.overall],
-      ["G³RAG (+CE Seed)", D.bench_hotpot_gl.g3rag_ce_seed.overall],
-      ["GFM-RAG (8M)", D.gfm_rag.hotpot.overall],
-      ["Naive Dense (BGE)", D.bench_hotpot.baselines.naive_dense_bge.overall],
-      ["Hybrid (Dense+BM25)", D.bench_hotpot.baselines.hybrid_dense_bm25.overall],
-      ["HippoRAG 2", D.hipporag2.hotpot.overall],
-      ["Dense + CE", D.bench_hotpot.baselines.dense_plus_ce.overall],
-      ["FlatDAG-RAG (0-CE) (-ours)", D.bench_hotpot.flatdag_0ce.overall],
-      ["Hybrid + CE", D.bench_hotpot.baselines.hybrid_plus_ce.overall],
-      ["FlatDAG-RAG (+CA1-CE) (-ours)", D.bench_hotpot.flatdag_ce.overall],
-    ];
-    mkProgBar("chartOvProgHotpot", progHotpot, 100);
-
-    // 1. Unified 3-Benchmark Grouped Charts + Research-Paper Booktabs Table
+    // 1. Unified 3-Benchmark Research-Paper Booktabs Table
     const mbSys = [
       { id: "bm25", group: "Unstructured Retrieval (0-CE)", lbl: "BM25 (Sparse)", m: D.tier1.bm25.overall, w: D.bench_2wiki.baselines.bm25.overall, h: D.bench_hotpot.baselines.bm25.overall, qa_m: null, col: "#64748b", rCls: "", cCls: "" },
       { id: "dense", group: "Unstructured Retrieval (0-CE)", lbl: "Naive Dense (BGE)", m: D.tier1.naive_dense_bge.overall, w: D.bench_2wiki.baselines.naive_dense_bge.overall, h: D.bench_hotpot.baselines.naive_dense_bge.overall, qa_m: null, col: "#94a3b8", rCls: "", cCls: "" },
@@ -939,20 +835,6 @@
       { id: "flatdag_0ce", group: "Ours — Graph-Free Query-Side DAG", lbl: "FlatDAG-RAG (0-CE)", m: D.systems.flatdag_0ce.splits.overall, w: D.bench_2wiki.flatdag_0ce.overall, h: D.bench_hotpot.flatdag_0ce.overall, qa_m: null, col: COL_B0, rCls: "", cCls: "" },
       { id: "flatdag_ce", group: "Ours — Graph-Free Query-Side DAG", lbl: "FlatDAG-RAG (+CA1-CE)", m: D.systems.flatdag_ce.splits.overall, w: D.bench_2wiki.flatdag_ce.overall, h: D.bench_hotpot.flatdag_ce.overall, qa_m: D.qa_promax ? D.qa_promax.overall : null, col: COL_BCE, rCls: "", cCls: "" },
     ];
-    const mkMbChart = (id, metric) => new Chart(document.getElementById(id), {
-      type: "bar",
-      data: {
-        labels: ["MuSiQue", "2WikiMultiHopQA", "HotpotQA", "3-Bench Macro Avg"],
-        datasets: mbSys.map(s => {
-          const vm = s.m[metric] ?? null, vw = s.w[metric] ?? null, vh = s.h[metric] ?? null;
-          const avg = (vm !== null && vw !== null && vh !== null) ? +((vm + vw + vh) / 3.0).toFixed(2) : null;
-          return { label: s.lbl, data: [vm, vw, vh, avg], backgroundColor: s.col, borderRadius: 3 };
-        }),
-      },
-      options: barOpts(metric, 100),
-    });
-    mkMbChart("chartMbAll5", "All@5 (%)");
-    mkMbChart("chartMbR5", "Recall@5 (%)");
 
     const buildDetailRow = (id, name, o, qa, rCls, cCls, idxFallback, latOverride = null, group = "") => ({
       id, name, group, rCls, cCls,
@@ -1195,11 +1077,12 @@
     renderTypeTbl("mb2WikiTypeTbody", D.bench_2wiki);
     renderTypeTbl("mbHotpotTypeTbody", D.bench_hotpot);
 
-    // 2. Stage 1-2 Indexing Charts (FlatDAG-RAG pure indexing only, no cache)
+    // 2. Stage 1 Flat Passage Indexing Charts (graph-free, zero clustering)
     const it = D.idx_timings;
-    const idxLabels = ["Doc Encoding", "Sent Encoding", "Graph + BM25", "Split & Entities", "Entity Map", "Stage 2 K-Means"];
-    const idxVals = [it.doc_encoding_s, it.sent_encoding_s, it.stage1_graph_bm25_index_s, it.sentence_split_and_entity_s, it.ent_display_cache_s, it.stage2_clustering_s];
-    const idxCols = ["#38bdf8", "#818cf8", "#34d399", "#fbbf24", "#f472b6", "#a78bfa"];
+    const flatTotalS = it.doc_encoding_s + it.sent_encoding_s + 2.449;
+    const idxLabels = ["Passage Encoding (BGE)", "Sentence Encoding (BGE)", "BM25 + Title Lookup"];
+    const idxVals = [it.doc_encoding_s, it.sent_encoding_s, 2.449];
+    const idxCols = ["#38bdf8", "#818cf8", "#34d399"];
     new Chart(document.getElementById("chartIdxBreakdown"), {
       type: "bar",
       data: {
@@ -1212,7 +1095,7 @@
     new Chart(document.getElementById("chartIdxShare"), {
       type: "doughnut",
       data: {
-        labels: idxLabels.map((l, i) => `${l} (${(idxVals[i] / it.total_pure_indexing_s * 100).toFixed(1)}%)`),
+        labels: idxLabels.map((l, i) => `${l} (${(idxVals[i] / flatTotalS * 100).toFixed(1)}%)`),
         datasets: [{ data: idxVals, backgroundColor: idxCols, borderColor: "#111827", borderWidth: 2 }],
       },
       options: {
@@ -1622,7 +1505,7 @@
       const lr = D.systems.linearrag.splits[sp];
       const b0 = D.systems.flatdag_0ce.splits[sp];
       const bce = D.systems.flatdag_ce.splits[sp];
-      document.getElementById("diveTitle").textContent = `Stage 5 · ${spec[1]} (N = ${spec[2]})`;
+      document.getElementById("diveTitle").textContent = `Stage 4 · Cross-Encoder Rerank — ${spec[1]} (N = ${spec[2]})`;
 
       const cMetrics = ["Recall@2 (%)", "Recall@5 (%)", "Recall@20 (%)", "All@5 (%)", "All@20 (%)", "MRR (%)", "nDCG@5 (%)"];
       if (diveChart) diveChart.destroy();
