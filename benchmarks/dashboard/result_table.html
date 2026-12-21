@@ -115,6 +115,39 @@
     .c-am { color: var(--amber); font-weight: 600; }
     .c-vi { color: var(--violet); font-weight: 600; }
     .c-ro { color: var(--rose); }
+    /* Research-paper booktabs table styling */
+    table.paper-tbl {
+      border-top: 2px solid #cbd5e1;
+      border-bottom: 2px solid #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+    table.paper-tbl thead th {
+      border-bottom: 1.5px solid #94a3b8;
+      background: #0d1526;
+      color: #f1f5f9;
+      font-weight: 700;
+      padding: 9px 10px;
+    }
+    table.paper-tbl tbody td { border-bottom: 1px solid rgba(51, 65, 85, 0.45); }
+    tr.paper-group-row td {
+      text-align: left !important;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif !important;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      background: rgba(15, 23, 42, 0.9);
+      border-top: 1.5px solid #475569;
+      border-bottom: 1px solid #334155;
+      padding: 6px 10px;
+    }
+    tr.paper-group-row:first-child td { border-top: none; }
+    .paper-best { font-weight: 800; color: #f8fafc; }
+    .paper-second { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #94a3b8; }
+    .paper-caption {
+      font-size: 11.5px; color: #94a3b8; margin-top: 8px; line-height: 1.5;
+    }
     .dag-card {
       background: #0f172a; border: 1px solid #26354d; border-radius: 10px; padding: 12px 14px;
       display: flex; flex-direction: column; gap: 6px;
@@ -151,7 +184,7 @@
     <section id="panel-overview" class="panel active">
       <div class="card">
         <h2>All Systems Progression — 1. MuSiQue-Full (800 Ans · 10,347 Passages)</h2>
-        <p class="sub" style="margin-bottom:10px;">Step-by-step lift in strict <span class="mono">All@5</span> and paper-standard <span class="mono">Recall@5</span> from BM25 &amp; G³RAG through Dense/Hybrid+CE and Official LinearRAG to <b>FlatDAG-RAG (-ours)</b> and Oracle-DAG.</p>
+        <p class="sub" style="margin-bottom:10px;">Step-by-step lift in strict <span class="mono">All@5</span> and paper-standard <span class="mono">Recall@5</span> from BM25 &amp; G³RAG through Dense/Hybrid+CE, LinearRAG, GFM-RAG, and HippoRAG 2 to <b>FlatDAG-RAG (Ours)</b>.</p>
         <div style="position:relative;height:380px;"><canvas id="chartOvProg9"></canvas></div>
       </div>
 
@@ -189,8 +222,8 @@
       <div class="card">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
           <div>
-            <h2 id="ovTblTitle" style="margin-bottom:2px;">Head-to-Head Leaderboard — 3-Benchmark Macro Summary</h2>
-            <p class="sub">Switch benchmarks with the pills below. Click any column header to sort; deltas compare each system against the selected reference (<span class="c-em">green</span> = better, <span class="c-ro">red</span> = worse).</p>
+            <h2 id="ovTblTitle" style="margin-bottom:2px;">Table 1: Main Retrieval Results — 3-Benchmark Macro Summary</h2>
+            <p class="sub">Research-paper <span class="mono">booktabs</span> layout grouped by method family. <b>Bold</b> = best, <u>underlined</u> = second-best per column. Click headers to sort or choose a reference system to show deltas.</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
             <div class="split-pills" id="ovBenchPills" style="margin-bottom:0;">
@@ -206,11 +239,12 @@
           </div>
         </div>
         <div class="tbl-wrap">
-          <table id="ovSummaryTable">
+          <table id="ovSummaryTable" class="paper-tbl">
             <thead id="ovSummaryHead"></thead>
             <tbody id="ovSummaryBody"></tbody>
           </table>
         </div>
+        <div class="paper-caption"><b>Notes:</b> All retrieval systems share <span class="mono">BAAI/bge-base-en-v1.5</span> (except Official LinearRAG's native <span class="mono">all-mpnet-base-v2</span> and GFM-RAG's pretrained checkpoint encoder) and <span class="mono">BAAI/bge-reranker-base</span> for +CE variants. <b>Online Retr. (ms/q) ↓</b> includes live query encoding, Stage 2 decomposition (FlatDAG-RAG), graph/GNN/filter steps, and reranking; excludes downstream LLM answer generation. <b>Bold</b> denotes best and <u>underlined</u> denotes second-best in each column.</div>
       </div>
 
       <div class="grid-2">
@@ -344,9 +378,8 @@
               <tr>
                 <th>Metric</th>
                 <th class="c-am">Official LinearRAG</th>
-                <th class="c-sk">FlatDAG-RAG (Parallel + PPR) (0-CE)</th>
-                <th class="c-em">Full FlatDAG-RAG (Parallel + PPR) (+CA1-CE)</th>
-                <th style="color:#a78bfa;font-weight:700;">Oracle-DAG (+CA1-CE)</th>
+                <th class="c-sk">FlatDAG-RAG (0-CE)</th>
+                <th class="c-em">FlatDAG-RAG (+CA1-CE)</th>
                 <th class="c-em">Δ (FlatDAG-RAG − LinearRAG)</th>
               </tr>
             </thead>
@@ -366,7 +399,7 @@
         </div>
         <div class="card">
           <h2>Reader Upgrade Impact: `Qwen2.5-7B` → `Qwen2.5-14B` (Brief CoT)</h2>
-          <p class="sub" style="margin-bottom:10px;">Same Top-5 retrieved passages; upgrading the Reader &amp; Judge from 7B to 14B (CoT) yields <span class="mono c-em">+11.88%</span> on FlatDAG-RAG (`18.50% → 30.38%`), <span class="mono c-sk">+9.13%</span> on Oracle (`21.50% → 30.63%`), and <span class="mono c-am">+7.87%</span> on LinearRAG (`9.88% → 17.75%`).</p>
+          <p class="sub" style="margin-bottom:10px;">Same Top-5 retrieved passages; upgrading the Reader &amp; Judge from 7B to 14B (CoT) yields <span class="mono c-em">+11.88%</span> on FlatDAG-RAG (`18.50% → 30.38%`) and <span class="mono c-am">+7.87%</span> on LinearRAG (`9.88% → 17.75%`).</p>
           <div class="chart-box-sm"><canvas id="chartQa7v14"></canvas></div>
         </div>
       </div>
@@ -419,9 +452,8 @@
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:#cbd5e1;margin-bottom:8px;">
           <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:#f59e0b;vertical-align:-1px;margin-right:5px;"></span>Raw Question (Dense BGE-base)</span>
-          <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:#38bdf8;vertical-align:-1px;margin-right:5px;"></span>FlatDAG-RAG (Parallel + PPR) (0-CE)</span>
-          <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:#10b981;vertical-align:-1px;margin-right:5px;"></span>Full FlatDAG-RAG (Parallel + PPR) (+CA1-CE)</span>
-          <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:#a78bfa;vertical-align:-1px;margin-right:5px;"></span>Oracle-DAG Upper Bound (+CA1-CE)</span>
+          <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:#38bdf8;vertical-align:-1px;margin-right:5px;"></span>FlatDAG-RAG (0-CE)</span>
+          <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:#10b981;vertical-align:-1px;margin-right:5px;"></span>FlatDAG-RAG (+CA1-CE)</span>
         </div>
         <div style="position:relative;width:100%;overflow-x:auto;">
           <svg id="hopBoxSvg" viewBox="0 0 980 390" style="width:100%;height:auto;min-width:680px;display:block;"></svg>
@@ -729,7 +761,6 @@
               <tr><td class="c-ro">Graph-RAG</td><td class="c-ro">Official GFM-RAG (8M)</td><td style="text-align:left;">Official <span class="mono">RManLuo/gfm-rag</span> v2.0.0 (<span class="mono">baselines/gfm_rag/src/</span>)</td><td style="text-align:left;"><span class="mono">rmanluo/GFM-RAG-8M</span> + <span class="mono">BGE-base</span> EL + <span class="mono">Qwen2.5-7B-Instruct-AWQ</span> (vLLM)</td><td style="text-align:left;white-space:normal;">Official OpenIE KG (<span class="mono">threshold=0.8, max_sim_neighbors=100</span>) + pretrained 8M GNN (`IDFWeightedTopKRanker`); Complete 3/3 offline + online (Offline: MuSiQue <span class="mono">10,804.4s</span>, 2Wiki <span class="mono">9,545.5s</span>, HotpotQA <span class="mono">13,710.4s</span> on 2× T4).</td></tr>
               <tr class="row-b0"><td class="c-sk">Ours (0-CE)</td><td class="c-sk">FlatDAG-RAG (0-CE)</td><td style="text-align:left;"><span class="mono">FlatDAG/</span> (<span class="mono">FlatDAGProMax</span>)</td><td style="text-align:left;"><span class="mono">BGE-base</span> + <span class="mono">Qwen2.5-7B/14B</span> + <span class="mono">RoBERTa-SQuAD2</span></td><td style="text-align:left;white-space:normal;">Graph-free (<span class="mono">enable_ppr=False</span>), strictly <b>1 DAG node/cycle</b>, <span class="mono">0.70·Sem + 0.30·BM25</span>, Beam-2 span binding</td></tr>
               <tr class="row-bce"><td class="c-em">Ours (+CE)</td><td class="c-em">FlatDAG-RAG (+CA1-CE)</td><td style="text-align:left;"><span class="mono">FlatDAG/</span> (<span class="mono">FlatDAGProMax</span>)</td><td style="text-align:left;">FlatDAG-RAG (0-CE) + <span class="mono">bge-reranker-base</span></td><td style="text-align:left;white-space:normal;">All-subgoal Cross-Encoder reranking + bridge-aware Top-5/Top-20 selection</td></tr>
-              <tr><td>Upper Bound</td><td>Oracle-DAG (+CA1-CE)</td><td style="text-align:left;"><span class="mono">FlatDAG/</span> (MuSiQue Gold DAGs)</td><td style="text-align:left;">Gold MuSiQue decomposition + <span class="mono">BGE-base</span> + CE</td><td style="text-align:left;white-space:normal;">Replaces Stage 3 LLM with ground-truth MuSiQue sub-questions</td></tr>
             </tbody>
           </table>
         </div>
@@ -837,7 +868,6 @@
       ["Official LinearRAG", D.systems.linearrag.splits.overall],
       ["Official HippoRAG 2", D.hipporag2.musique.overall],
       ["FlatDAG-RAG (0-CE) (-ours)", D.systems.flatdag_0ce.splits.overall],
-      ["Oracle-DAG (+CA1-CE)", D.systems.oracle_ce.splits.overall],
       ["FlatDAG-RAG (+CA1-CE) (-ours)", D.systems.flatdag_ce.splits.overall],
     ];
     const mkProgBar = (canvasId, rows, maxX) => new Chart(document.getElementById(canvasId), {
@@ -892,20 +922,20 @@
     ];
     mkProgBar("chartOvProgHotpot", progHotpot, 100);
 
-    // 1. Unified 3-Benchmark Grouped Charts + Interactive Head-to-Head Table
+    // 1. Unified 3-Benchmark Grouped Charts + Research-Paper Booktabs Table
     const mbSys = [
-      { id: "g3rag", lbl: "G³RAG (Pure, β=0.7)", m: D.tier1.g3rag.overall, w: D.bench_2wiki_gl.g3rag.overall, h: D.bench_hotpot_gl.g3rag.overall, qa_m: null, col: "#475569", rCls: "", cCls: "" },
-      { id: "bm25", lbl: "BM25 (Sparse)", m: D.tier1.bm25.overall, w: D.bench_2wiki.baselines.bm25.overall, h: D.bench_hotpot.baselines.bm25.overall, qa_m: null, col: "#64748b", rCls: "", cCls: "" },
-      { id: "g3rag_ce", lbl: "G³RAG (+CE Seed)", m: D.tier1.g3rag_ce_seed.overall, w: D.bench_2wiki_gl.g3rag_ce_seed.overall, h: D.bench_hotpot_gl.g3rag_ce_seed.overall, qa_m: null, col: "#78716c", rCls: "", cCls: "" },
-      { id: "dense", lbl: "Naive Dense (BGE)", m: D.tier1.naive_dense_bge.overall, w: D.bench_2wiki.baselines.naive_dense_bge.overall, h: D.bench_hotpot.baselines.naive_dense_bge.overall, qa_m: null, col: "#94a3b8", rCls: "", cCls: "" },
-      { id: "hybrid", lbl: "Hybrid (Dense+BM25)", m: D.tier1.hybrid_dense_bm25.overall, w: D.bench_2wiki.baselines.hybrid_dense_bm25.overall, h: D.bench_hotpot.baselines.hybrid_dense_bm25.overall, qa_m: null, col: "#cbd5e1", rCls: "", cCls: "" },
-      { id: "dense_ce", lbl: "Dense + CE", m: D.tier1.dense_plus_ce.overall, w: D.bench_2wiki.baselines.dense_plus_ce.overall, h: D.bench_hotpot.baselines.dense_plus_ce.overall, qa_m: null, col: "#fb923c", rCls: "", cCls: "" },
-      { id: "hybrid_ce", lbl: "Hybrid + CE", m: D.tier1.hybrid_plus_ce.overall, w: D.bench_2wiki.baselines.hybrid_plus_ce.overall, h: D.bench_hotpot.baselines.hybrid_plus_ce.overall, qa_m: null, col: "#fbbf24", rCls: "", cCls: "" },
-      { id: "linearrag", lbl: "Official LinearRAG", m: D.systems.linearrag.splits.overall, w: D.bench_2wiki_gl.linearrag.overall, h: D.bench_hotpot_gl.linearrag.overall, qa_m: D.qa_lr.overall, col: COL_LR, rCls: "row-lr", cCls: "c-am" },
-      { id: "gfm_rag", lbl: "Official GFM-RAG (8M)", m: { ...D.gfm_rag.musique.overall, "Offline Index (s)": D.gfm_rag.musique.index_seconds, "Online Latency (ms/q)": D.gfm_rag.musique.online_retrieval_ms_per_q }, w: { ...D.gfm_rag["2wiki"].overall, "Offline Index (s)": D.gfm_rag["2wiki"].index_seconds, "Online Latency (ms/q)": D.gfm_rag["2wiki"].online_retrieval_ms_per_q }, h: { ...D.gfm_rag.hotpot.overall, "Offline Index (s)": D.gfm_rag.hotpot.index_seconds, "Online Latency (ms/q)": D.gfm_rag.hotpot.online_retrieval_ms_per_q }, qa_m: null, col: "#fb7185", rCls: "", cCls: "c-ro" },
-      { id: "hipporag2", lbl: "Official HippoRAG 2", m: { ...D.hipporag2.musique.overall, "Offline Index (s)": D.hipporag2.musique.index_seconds, "Online Latency (ms/q)": D.hipporag2.musique.online_retrieval_ms_per_q }, w: { ...D.hipporag2["2wiki"].overall, "Offline Index (s)": D.hipporag2["2wiki_total_offline_s"], "Online Latency (ms/q)": D.hipporag2["2wiki"].online_retrieval_ms_per_q }, h: { ...D.hipporag2.hotpot.overall, "Offline Index (s)": D.hipporag2.hotpot.index_seconds, "Online Latency (ms/q)": D.hipporag2.hotpot.online_retrieval_ms_per_q }, qa_m: null, col: "#a78bfa", rCls: "", cCls: "c-vi" },
-      { id: "flatdag_0ce", lbl: "FlatDAG-RAG (0-CE) (-ours)", m: D.systems.flatdag_0ce.splits.overall, w: D.bench_2wiki.flatdag_0ce.overall, h: D.bench_hotpot.flatdag_0ce.overall, qa_m: null, col: COL_B0, rCls: "row-b0", cCls: "c-sk" },
-      { id: "flatdag_ce", lbl: "FlatDAG-RAG (+CA1-CE) (-ours)", m: D.systems.flatdag_ce.splits.overall, w: D.bench_2wiki.flatdag_ce.overall, h: D.bench_hotpot.flatdag_ce.overall, qa_m: D.qa_promax ? D.qa_promax.overall : null, col: COL_BCE, rCls: "row-bce", cCls: "c-em" },
+      { id: "bm25", group: "Unstructured Retrieval (0-CE)", lbl: "BM25 (Sparse)", m: D.tier1.bm25.overall, w: D.bench_2wiki.baselines.bm25.overall, h: D.bench_hotpot.baselines.bm25.overall, qa_m: null, col: "#64748b", rCls: "", cCls: "" },
+      { id: "dense", group: "Unstructured Retrieval (0-CE)", lbl: "Naive Dense (BGE)", m: D.tier1.naive_dense_bge.overall, w: D.bench_2wiki.baselines.naive_dense_bge.overall, h: D.bench_hotpot.baselines.naive_dense_bge.overall, qa_m: null, col: "#94a3b8", rCls: "", cCls: "" },
+      { id: "hybrid", group: "Unstructured Retrieval (0-CE)", lbl: "Hybrid (Dense+BM25)", m: D.tier1.hybrid_dense_bm25.overall, w: D.bench_2wiki.baselines.hybrid_dense_bm25.overall, h: D.bench_hotpot.baselines.hybrid_dense_bm25.overall, qa_m: null, col: "#cbd5e1", rCls: "", cCls: "" },
+      { id: "dense_ce", group: "Unstructured + Cross-Encoder (+CE)", lbl: "Dense + CE", m: D.tier1.dense_plus_ce.overall, w: D.bench_2wiki.baselines.dense_plus_ce.overall, h: D.bench_hotpot.baselines.dense_plus_ce.overall, qa_m: null, col: "#fb923c", rCls: "", cCls: "" },
+      { id: "hybrid_ce", group: "Unstructured + Cross-Encoder (+CE)", lbl: "Hybrid + CE", m: D.tier1.hybrid_plus_ce.overall, w: D.bench_2wiki.baselines.hybrid_plus_ce.overall, h: D.bench_hotpot.baselines.hybrid_plus_ce.overall, qa_m: null, col: "#fbbf24", rCls: "", cCls: "" },
+      { id: "g3rag", group: "Graph-RAG Baselines", lbl: "G³RAG (Pure, β=0.7)", m: D.tier1.g3rag.overall, w: D.bench_2wiki_gl.g3rag.overall, h: D.bench_hotpot_gl.g3rag.overall, qa_m: null, col: "#475569", rCls: "", cCls: "" },
+      { id: "g3rag_ce", group: "Graph-RAG Baselines", lbl: "G³RAG (+CE Seed)", m: D.tier1.g3rag_ce_seed.overall, w: D.bench_2wiki_gl.g3rag_ce_seed.overall, h: D.bench_hotpot_gl.g3rag_ce_seed.overall, qa_m: null, col: "#78716c", rCls: "", cCls: "" },
+      { id: "linearrag", group: "Graph-RAG Baselines", lbl: "Official LinearRAG", m: D.systems.linearrag.splits.overall, w: D.bench_2wiki_gl.linearrag.overall, h: D.bench_hotpot_gl.linearrag.overall, qa_m: D.qa_lr.overall, col: COL_LR, rCls: "row-lr", cCls: "c-am" },
+      { id: "gfm_rag", group: "Graph-RAG Baselines", lbl: "Official GFM-RAG (8M)", m: { ...D.gfm_rag.musique.overall, "Offline Index (s)": D.gfm_rag.musique.index_seconds, "Online Latency (ms/q)": D.gfm_rag.musique.online_retrieval_ms_per_q }, w: { ...D.gfm_rag["2wiki"].overall, "Offline Index (s)": D.gfm_rag["2wiki"].index_seconds, "Online Latency (ms/q)": D.gfm_rag["2wiki"].online_retrieval_ms_per_q }, h: { ...D.gfm_rag.hotpot.overall, "Offline Index (s)": D.gfm_rag.hotpot.index_seconds, "Online Latency (ms/q)": D.gfm_rag.hotpot.online_retrieval_ms_per_q }, qa_m: null, col: "#fb7185", rCls: "", cCls: "c-ro" },
+      { id: "hipporag2", group: "Graph-RAG Baselines", lbl: "Official HippoRAG 2", m: { ...D.hipporag2.musique.overall, "Offline Index (s)": D.hipporag2.musique.index_seconds, "Online Latency (ms/q)": D.hipporag2.musique.online_retrieval_ms_per_q }, w: { ...D.hipporag2["2wiki"].overall, "Offline Index (s)": D.hipporag2["2wiki_total_offline_s"], "Online Latency (ms/q)": D.hipporag2["2wiki"].online_retrieval_ms_per_q }, h: { ...D.hipporag2.hotpot.overall, "Offline Index (s)": D.hipporag2.hotpot.index_seconds, "Online Latency (ms/q)": D.hipporag2.hotpot.online_retrieval_ms_per_q }, qa_m: null, col: "#a78bfa", rCls: "", cCls: "c-vi" },
+      { id: "flatdag_0ce", group: "Ours — Graph-Free Query-Side DAG", lbl: "FlatDAG-RAG (0-CE)", m: D.systems.flatdag_0ce.splits.overall, w: D.bench_2wiki.flatdag_0ce.overall, h: D.bench_hotpot.flatdag_0ce.overall, qa_m: null, col: COL_B0, rCls: "row-b0", cCls: "c-sk" },
+      { id: "flatdag_ce", group: "Ours — Graph-Free Query-Side DAG", lbl: "FlatDAG-RAG (+CA1-CE)", m: D.systems.flatdag_ce.splits.overall, w: D.bench_2wiki.flatdag_ce.overall, h: D.bench_hotpot.flatdag_ce.overall, qa_m: D.qa_promax ? D.qa_promax.overall : null, col: COL_BCE, rCls: "row-bce", cCls: "c-em" },
     ];
     const mkMbChart = (id, metric) => new Chart(document.getElementById(id), {
       type: "bar",
@@ -922,8 +952,8 @@
     mkMbChart("chartMbAll5", "All@5 (%)");
     mkMbChart("chartMbR5", "Recall@5 (%)");
 
-    const buildDetailRow = (id, name, o, qa, rCls, cCls, idxFallback, latOverride = null) => ({
-      id, name, rCls, cCls,
+    const buildDetailRow = (id, name, o, qa, rCls, cCls, idxFallback, latOverride = null, group = "") => ({
+      id, name, group, rCls, cCls,
       r2: o["Recall@2 (%)"] ?? null,
       r5: o["Recall@5 (%)"] ?? null,
       r20: o["Recall@20 (%)"] ?? null,
@@ -974,7 +1004,7 @@
           const ha = s.h["All@5 (%)"] ?? null, hr = s.h["Recall@5 (%)"] ?? null;
           const hasAll = (ma !== null && wa !== null && ha !== null);
           return {
-            id: s.id, name: s.lbl, rCls: s.rCls, cCls: s.cCls,
+            id: s.id, name: s.lbl, group: s.group, rCls: s.rCls, cCls: s.cCls,
             m_all5: ma, m_r5: mr, w_all5: wa, w_r5: wr, h_all5: ha, h_r5: hr,
             macro_all5: hasAll ? (ma + wa + ha) / 3.0 : null,
             macro_r5: hasAll ? (mr + wr + hr) / 3.0 : null,
@@ -982,28 +1012,26 @@
         }),
       },
       musique: {
-        title: "Head-to-Head Leaderboard — MuSiQue-Full (800 Ans · 10,347 Passages)",
+        title: "Table 2: MuSiQue-Full Open-Corpus Results (800 Answerable · 10,347 Passages)",
         cols: [
-          ["name", "System", "", false, false],
+          ["name", "Method", "", false, false],
           ["r2", "R@2", "c-sk", true, false], ["r5", "R@5", "c-sk", true, false], ["r20", "R@20", "", true, false],
           ["all5", "All@5", "c-em", true, false], ["all20", "All@20", "c-em", true, false],
           ["mrr", "MRR", "", true, false], ["ndcg5", "nDCG@5", "", true, false],
           ["em", "EM", "", true, false], ["f1", "F1", "c-em", true, false], ["llm_acc", "LLM-Acc", "c-em", true, false],
           ["idx_s", "Index (s) ↓", "", false, true], ["lat", "Online Retr. (ms/q) ↓", "", false, true],
         ],
-        rows: [
-          ...mbSys.map(s => buildDetailRow(
-            s.id, s.lbl, s.m, s.qa_m, s.rCls, s.cCls,
-            s.m_idx ?? (s.id === "linearrag" ? 608.2 : (["flatdag_0ce", "flatdag_ce"].includes(s.id) ? (D.idx_timings.doc_encoding_s + D.idx_timings.sent_encoding_s + 2.449) : null)),
-            s.id === "flatdag_0ce" ? flatdagOnlineMs("musique", false) : (s.id === "flatdag_ce" ? flatdagOnlineMs("musique", true) : null)
-          )),
-          buildDetailRow("oracle_ce", "Oracle-DAG Upper Bound (+CA1-CE)", D.systems.oracle_ce.splits.overall, D.qa_oracle.overall, "", "", D.idx_timings.total_pure_indexing_s),
-        ],
+        rows: mbSys.map(s => buildDetailRow(
+          s.id, s.lbl, s.m, s.qa_m, s.rCls, s.cCls,
+          s.m_idx ?? (s.id === "linearrag" ? 608.2 : (["flatdag_0ce", "flatdag_ce"].includes(s.id) ? (D.idx_timings.doc_encoding_s + D.idx_timings.sent_encoding_s + 2.449) : null)),
+          s.id === "flatdag_0ce" ? flatdagOnlineMs("musique", false) : (s.id === "flatdag_ce" ? flatdagOnlineMs("musique", true) : null),
+          s.group
+        )),
       },
       "2wiki": {
-        title: "Head-to-Head Leaderboard — 2WikiMultiHopQA (1,000 Qs · 6,403 Passages)",
+        title: "Table 3: 2WikiMultiHopQA Open-Corpus Results (1,000 Queries · 6,403 Passages)",
         cols: [
-          ["name", "System", "", false, false],
+          ["name", "Method", "", false, false],
           ["r2", "R@2", "c-sk", true, false], ["r5", "R@5", "c-sk", true, false], ["r20", "R@20", "", true, false],
           ["all5", "All@5", "c-em", true, false], ["all20", "All@20", "c-em", true, false],
           ["mrr", "MRR", "", true, false], ["ndcg5", "nDCG@5", "", true, false],
@@ -1012,13 +1040,14 @@
         rows: mbSys.map(s => buildDetailRow(
           s.id, s.lbl, s.w, null, s.rCls, s.cCls,
           ["flatdag_0ce", "flatdag_ce"].includes(s.id) ? D.bench_2wiki.index_timings_s.total_index_s : null,
-          s.id === "flatdag_0ce" ? flatdagOnlineMs("2wiki", false) : (s.id === "flatdag_ce" ? flatdagOnlineMs("2wiki", true) : null)
+          s.id === "flatdag_0ce" ? flatdagOnlineMs("2wiki", false) : (s.id === "flatdag_ce" ? flatdagOnlineMs("2wiki", true) : null),
+          s.group
         )),
       },
       hotpot: {
-        title: "Head-to-Head Leaderboard — HotpotQA (1,000 Qs · 9,603 Passages)",
+        title: "Table 4: HotpotQA Open-Corpus Results (1,000 Queries · 9,603 Passages)",
         cols: [
-          ["name", "System", "", false, false],
+          ["name", "Method", "", false, false],
           ["r2", "R@2", "c-sk", true, false], ["r5", "R@5", "c-sk", true, false], ["r20", "R@20", "", true, false],
           ["all5", "All@5", "c-em", true, false], ["all20", "All@20", "c-em", true, false],
           ["mrr", "MRR", "", true, false], ["ndcg5", "nDCG@5", "", true, false],
@@ -1027,7 +1056,8 @@
         rows: mbSys.map(s => buildDetailRow(
           s.id, s.lbl, s.h, null, s.rCls, s.cCls,
           s.h_idx ?? (["flatdag_0ce", "flatdag_ce"].includes(s.id) ? D.bench_hotpot.index_timings_s.total_index_s : null),
-          s.id === "flatdag_0ce" ? flatdagOnlineMs("hotpot", false) : (s.id === "flatdag_ce" ? flatdagOnlineMs("hotpot", true) : null)
+          s.id === "flatdag_0ce" ? flatdagOnlineMs("hotpot", false) : (s.id === "flatdag_ce" ? flatdagOnlineMs("hotpot", true) : null),
+          s.group
         )),
       },
     };
@@ -1038,11 +1068,11 @@
     let ovSortAsc = false;
 
     function syncRefDropdown() {
-      const prev = refSel.value || "flatdag_ce";
+      const prev = refSel.value || "none";
       const ds = BENCH_DATASETS[ovBench];
       const hasPrev = prev === "none" || ds.rows.some(r => r.id === prev);
-      const chosen = hasPrev ? prev : "flatdag_ce";
-      refSel.innerHTML = `<option value="none">None (hide deltas)</option>` +
+      const chosen = hasPrev ? prev : "none";
+      refSel.innerHTML = `<option value="none" ${chosen === "none" ? "selected" : ""}>None (Paper View)</option>` +
         ds.rows.map(r => `<option value="${r.id}" ${r.id === chosen ? "selected" : ""}>${r.name}</option>`).join("");
     }
 
@@ -1077,8 +1107,19 @@
 
       const refId = refSel.value;
       const refRow = ds.rows.find(r => r.id === refId) || null;
+
+      // Compute best & second-best per numeric column (ACL/NeurIPS paper convention)
+      const colRanks = {};
+      ds.cols.forEach(([col, _lbl, _c, _isPct, lowerBetter]) => {
+        if (col === "name") return;
+        const vals = [...new Set(ds.rows.map(r => r[col]).filter(v => v !== null && v !== undefined))];
+        vals.sort((a, b) => lowerBetter ? (a - b) : (b - a));
+        colRanks[col] = { best: vals[0] ?? null, second: vals[1] ?? null };
+      });
+
       const rows = [...ds.rows];
-      if (ovSortCol && ds.cols.some(c => c[0] === ovSortCol)) {
+      const isSorted = Boolean(ovSortCol && ds.cols.some(c => c[0] === ovSortCol));
+      if (isSorted) {
         rows.sort((a, b) => {
           const va = a[ovSortCol], vb = b[ovSortCol];
           if (ovSortCol === "name") return ovSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
@@ -1088,17 +1129,32 @@
           return ovSortAsc ? (va - vb) : (vb - va);
         });
       }
-      document.getElementById("ovSummaryBody").innerHTML = rows.map(r => {
+
+      let htmlRows = "";
+      let lastGroup = null;
+      const nCols = ds.cols.length;
+      rows.forEach(r => {
+        if (!isSorted && r.group && r.group !== lastGroup) {
+          htmlRows += `<tr class="paper-group-row"><td colspan="${nCols}">${r.group}</td></tr>`;
+          lastGroup = r.group;
+        }
         const isRef = refRow && r.id === refRow.id;
         const refTag = isRef ? `<span class="ref-tag">REF</span>` : "";
         const tds = ds.cols.map(([col, _lbl, colCls, isPct, lowerBetter]) => {
           if (col === "name") return `<td class="${r.cCls}">${r.name}${refTag}</td>`;
-          const bold = (col === "macro_all5" || col === "macro_r5" || col === "all5") ? "font-weight:700;" : "";
-          const tdCls = colCls ? r.cCls : "";
-          return `<td class="${tdCls}" style="${bold}">${fmtCell(r[col], refRow?.[col], isPct, lowerBetter, isRef)}</td>`;
+          const val = r[col];
+          const rk = colRanks[col] || {};
+          let rankCls = "";
+          if (val !== null && val !== undefined) {
+            if (rk.best !== null && Math.abs(val - rk.best) < 1e-6) rankCls = "paper-best";
+            else if (rk.second !== null && Math.abs(val - rk.second) < 1e-6) rankCls = "paper-second";
+          }
+          const tdCls = [colCls ? r.cCls : "", rankCls].filter(Boolean).join(" ");
+          return `<td class="${tdCls}">${fmtCell(val, refRow?.[col], isPct, lowerBetter, isRef)}</td>`;
         }).join("");
-        return `<tr class="${r.rCls}">${tds}</tr>`;
-      }).join("");
+        htmlRows += `<tr class="${r.rCls}">${tds}</tr>`;
+      });
+      document.getElementById("ovSummaryBody").innerHTML = htmlRows;
     }
 
     refSel.addEventListener("change", renderOvTable);
@@ -1565,7 +1621,6 @@
       const lr = D.systems.linearrag.splits[sp];
       const b0 = D.systems.flatdag_0ce.splits[sp];
       const bce = D.systems.flatdag_ce.splits[sp];
-      const orc = D.systems.oracle_ce.splits[sp];
       document.getElementById("diveTitle").textContent = `Stage 5 · ${spec[1]} (N = ${spec[2]})`;
 
       const cMetrics = ["Recall@2 (%)", "Recall@5 (%)", "Recall@20 (%)", "All@5 (%)", "All@20 (%)", "MRR (%)", "nDCG@5 (%)"];
@@ -1578,30 +1633,29 @@
             { label: "Official LinearRAG", data: cMetrics.map(m => lr[m]), backgroundColor: COL_LR, borderRadius: 4 },
             { label: "FlatDAG-RAG (0-CE)", data: cMetrics.map(m => b0[m]), backgroundColor: COL_B0, borderRadius: 4 },
             { label: "FlatDAG-RAG (+CA1-CE)", data: cMetrics.map(m => bce[m]), backgroundColor: COL_BCE, borderRadius: 4 },
-            { label: "Oracle-DAG Upper Bound (+CA1-CE)", data: cMetrics.map(m => orc[m]), backgroundColor: COL_ORC, borderRadius: 4 },
           ],
         },
         options: barOpts("Score (%)", 100),
       });
 
       const rows = [
-        ["Solved @ Top-5", `${lr["Solved@5"]}/${lr.Count}`, `${b0["Solved@5"]}/${b0.Count}`, `${bce["Solved@5"]}/${bce.Count}`, `${orc["Solved@5"]}/${orc.Count}`, bce["Solved@5"] - lr["Solved@5"], true, " Qs"],
-        ["Solved @ Top-20", `${lr["Solved@20"]}/${lr.Count}`, `${b0["Solved@20"]}/${b0.Count}`, `${bce["Solved@20"]}/${bce.Count}`, `${orc["Solved@20"]}/${orc.Count}`, bce["Solved@20"] - lr["Solved@20"], true, " Qs"],
-        ["All@5 (%)", lr["All@5 (%)"].toFixed(2)+"%", b0["All@5 (%)"].toFixed(2)+"%", bce["All@5 (%)"].toFixed(2)+"%", orc["All@5 (%)"].toFixed(2)+"%", bce["All@5 (%)"]-lr["All@5 (%)"], true, "%"],
-        ["All@20 (%)", lr["All@20 (%)"].toFixed(2)+"%", b0["All@20 (%)"].toFixed(2)+"%", bce["All@20 (%)"].toFixed(2)+"%", orc["All@20 (%)"].toFixed(2)+"%", bce["All@20 (%)"]-lr["All@20 (%)"], true, "%"],
-        ["Recall@2 (%)", lr["Recall@2 (%)"].toFixed(2)+"%", b0["Recall@2 (%)"].toFixed(2)+"%", bce["Recall@2 (%)"].toFixed(2)+"%", orc["Recall@2 (%)"].toFixed(2)+"%", bce["Recall@2 (%)"]-lr["Recall@2 (%)"], true, "%"],
-        ["Recall@5 (%)", lr["Recall@5 (%)"].toFixed(2)+"%", b0["Recall@5 (%)"].toFixed(2)+"%", bce["Recall@5 (%)"].toFixed(2)+"%", orc["Recall@5 (%)"].toFixed(2)+"%", bce["Recall@5 (%)"]-lr["Recall@5 (%)"], true, "%"],
-        ["Recall@20 (%)", lr["Recall@20 (%)"].toFixed(2)+"%", b0["Recall@20 (%)"].toFixed(2)+"%", bce["Recall@20 (%)"].toFixed(2)+"%", orc["Recall@20 (%)"].toFixed(2)+"%", bce["Recall@20 (%)"]-lr["Recall@20 (%)"], true, "%"],
-        ["MRR (%)", lr["MRR (%)"].toFixed(2)+"%", b0["MRR (%)"].toFixed(2)+"%", bce["MRR (%)"].toFixed(2)+"%", orc["MRR (%)"].toFixed(2)+"%", bce["MRR (%)"]-lr["MRR (%)"], true, "%"],
-        ["nDCG@5 (%)", lr["nDCG@5 (%)"].toFixed(2)+"%", b0["nDCG@5 (%)"].toFixed(2)+"%", bce["nDCG@5 (%)"].toFixed(2)+"%", orc["nDCG@5 (%)"].toFixed(2)+"%", bce["nDCG@5 (%)"]-lr["nDCG@5 (%)"], true, "%"],
-        ["Support F1@5 (%)", lr["Support F1@5 (%)"].toFixed(2)+"%", b0["Support F1@5 (%)"].toFixed(2)+"%", bce["Support F1@5 (%)"].toFixed(2)+"%", orc["Support F1@5 (%)"].toFixed(2)+"%", bce["Support F1@5 (%)"]-lr["Support F1@5 (%)"], true, "%"],
-        ["OIDR (%) ↓", lr["OIDR (%)"].toFixed(2)+"%", b0["OIDR (%)"].toFixed(2)+"%", bce["OIDR (%)"].toFixed(2)+"%", orc["OIDR (%)"].toFixed(2)+"%", bce["OIDR (%)"]-lr["OIDR (%)"], false, "%"],
+        ["Solved @ Top-5", `${lr["Solved@5"]}/${lr.Count}`, `${b0["Solved@5"]}/${b0.Count}`, `${bce["Solved@5"]}/${bce.Count}`, bce["Solved@5"] - lr["Solved@5"], true, " Qs"],
+        ["Solved @ Top-20", `${lr["Solved@20"]}/${lr.Count}`, `${b0["Solved@20"]}/${b0.Count}`, `${bce["Solved@20"]}/${bce.Count}`, bce["Solved@20"] - lr["Solved@20"], true, " Qs"],
+        ["All@5 (%)", lr["All@5 (%)"].toFixed(2)+"%", b0["All@5 (%)"].toFixed(2)+"%", bce["All@5 (%)"].toFixed(2)+"%", bce["All@5 (%)"]-lr["All@5 (%)"], true, "%"],
+        ["All@20 (%)", lr["All@20 (%)"].toFixed(2)+"%", b0["All@20 (%)"].toFixed(2)+"%", bce["All@20 (%)"].toFixed(2)+"%", bce["All@20 (%)"]-lr["All@20 (%)"], true, "%"],
+        ["Recall@2 (%)", lr["Recall@2 (%)"].toFixed(2)+"%", b0["Recall@2 (%)"].toFixed(2)+"%", bce["Recall@2 (%)"].toFixed(2)+"%", bce["Recall@2 (%)"]-lr["Recall@2 (%)"], true, "%"],
+        ["Recall@5 (%)", lr["Recall@5 (%)"].toFixed(2)+"%", b0["Recall@5 (%)"].toFixed(2)+"%", bce["Recall@5 (%)"].toFixed(2)+"%", bce["Recall@5 (%)"]-lr["Recall@5 (%)"], true, "%"],
+        ["Recall@20 (%)", lr["Recall@20 (%)"].toFixed(2)+"%", b0["Recall@20 (%)"].toFixed(2)+"%", bce["Recall@20 (%)"].toFixed(2)+"%", bce["Recall@20 (%)"]-lr["Recall@20 (%)"], true, "%"],
+        ["MRR (%)", lr["MRR (%)"].toFixed(2)+"%", b0["MRR (%)"].toFixed(2)+"%", bce["MRR (%)"].toFixed(2)+"%", bce["MRR (%)"]-lr["MRR (%)"], true, "%"],
+        ["nDCG@5 (%)", lr["nDCG@5 (%)"].toFixed(2)+"%", b0["nDCG@5 (%)"].toFixed(2)+"%", bce["nDCG@5 (%)"].toFixed(2)+"%", bce["nDCG@5 (%)"]-lr["nDCG@5 (%)"], true, "%"],
+        ["Support F1@5 (%)", lr["Support F1@5 (%)"].toFixed(2)+"%", b0["Support F1@5 (%)"].toFixed(2)+"%", bce["Support F1@5 (%)"].toFixed(2)+"%", bce["Support F1@5 (%)"]-lr["Support F1@5 (%)"], true, "%"],
+        ["OIDR (%) ↓", lr["OIDR (%)"].toFixed(2)+"%", b0["OIDR (%)"].toFixed(2)+"%", bce["OIDR (%)"].toFixed(2)+"%", bce["OIDR (%)"]-lr["OIDR (%)"], false, "%"],
       ];
-      document.getElementById("diveTbody").innerHTML = rows.map(([m, a, b, c, oVal, d, hb, suf]) => {
+      document.getElementById("diveTbody").innerHTML = rows.map(([m, a, b, c, d, hb, suf]) => {
         const good = hb ? d > 0 : d < 0;
         const dCls = Math.abs(d) < 0.001 ? "" : (good ? "c-em" : "c-ro");
         const dStr = suf === " Qs" ? `${d>0?"+":""}${d}${suf}` : `${d>0?"+":""}${d.toFixed(2)}${suf}`;
-        return `<tr><td>${m}</td><td class="c-am">${a}</td><td class="c-sk">${b}</td><td class="c-em">${c}</td><td style="color:#a78bfa;font-weight:700;">${oVal}</td><td class="${dCls}">${dStr}</td></tr>`;
+        return `<tr><td>${m}</td><td class="c-am">${a}</td><td class="c-sk">${b}</td><td class="c-em">${c}</td><td class="${dCls}">${dStr}</td></tr>`;
       }).join("");
     }
     renderDive("overall");
@@ -1609,8 +1663,7 @@
     // 6a. Stage 6 Retrieval Ceiling vs QA Realization & 7B->14B Upgrade Charts
     const s6Entries = [
       ["Official LinearRAG", D.qa_lr, COL_LR, "row-lr", "c-am", ""],
-      ...(D.qa_promax ? [["FlatDAG-RAG (+CA1-CE) (-ours)", D.qa_promax, COL_BCE, "row-bce", "c-em", ""]] : []),
-      ["Oracle-DAG (+CA1-CE)", D.qa_oracle, COL_ORC, "", "", "color:#a78bfa;font-weight:700;"],
+      ...(D.qa_promax ? [["FlatDAG-RAG (+CA1-CE)", D.qa_promax, COL_BCE, "row-bce", "c-em", ""]] : []),
     ];
     new Chart(document.getElementById("chartQaCeiling"), {
       type: "bar",
@@ -1623,14 +1676,14 @@
       },
       options: barOpts("Score (%)", 45),
     });
-    const s6SysLbls = ["Official LinearRAG", "FlatDAG-RAG (Parallel + PPR)", "Oracle-DAG (+CA1-CE)"];
+    const s6SysLbls = ["Official LinearRAG", "FlatDAG-RAG (+CA1-CE)"];
     new Chart(document.getElementById("chartQa7v14"), {
       type: "bar",
       data: {
         labels: s6SysLbls,
         datasets: [
-          { label: "Qwen2.5-7B-Instruct (Prev)", data: [9.88, 18.50, 21.50], backgroundColor: "#64748b", borderRadius: 4 },
-          { label: "Qwen2.5-14B-Instruct CoT (Current)", data: [D.qa_lr.overall["LLM-Acc Answerable (%)"], D.qa_bio.overall["LLM-Acc Answerable (%)"], D.qa_oracle.overall["LLM-Acc Answerable (%)"]], backgroundColor: COL_BCE, borderRadius: 4 },
+          { label: "Qwen2.5-7B-Instruct (Prev)", data: [9.88, 18.50], backgroundColor: "#64748b", borderRadius: 4 },
+          { label: "Qwen2.5-14B-Instruct CoT (Current)", data: [D.qa_lr.overall["LLM-Acc Answerable (%)"], D.qa_bio.overall["LLM-Acc Answerable (%)"]], backgroundColor: COL_BCE, borderRadius: 4 },
         ],
       },
       options: barOpts("LLM-Acc Answerable (%)", 40),
@@ -1670,9 +1723,8 @@
     // 7. Per-Hop Rank Box Plot & Hit-Rate Charts
     const hopSysOrder = [
       ["raw_dense", "Raw Dense (BGE)", COL_LR, "c-am"],
-      ["biorag_0ce", "FlatDAG-RAG (Parallel + PPR) (0-CE)", COL_B0, "c-sk"],
-      ["biorag_ce", "FlatDAG-RAG (Parallel + PPR) (+CA1-CE)", COL_BCE, "c-em"],
-      ["oracle_ce", "Oracle-DAG (+CA1-CE)", COL_ORC, ""],
+      ["biorag_0ce", "FlatDAG-RAG (0-CE)", COL_B0, "c-sk"],
+      ["biorag_ce", "FlatDAG-RAG (+CA1-CE)", COL_BCE, "c-em"],
     ];
     let chartHopT5 = null;
     let chartHopT20 = null;

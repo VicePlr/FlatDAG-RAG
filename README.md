@@ -1,88 +1,90 @@
-# FlatDAG-RAG: 6-Stage Modular Multi-Hop RAG
+# FlatDAG-RAG: Graph-Free Query-Side DAG Retrieval for Multi-Hop QA
 
-**FlatDAG-RAG** is a modular, 6-stage multi-hop Retrieval-Augmented Generation architecture designed for complex 2-hop, 3-hop, and 4-hop questions over open-domain corpora.
+**FlatDAG-RAG** is a modular, **5-stage, graph-free, cluster-free, zero-wordlist** multi-hop Retrieval-Augmented Generation architecture designed for 2-hop, 3-hop, and 4-hop open-corpus question answering.
 
-- **Zero-LLM-Token Offline Indexing (`98.4s` on Tesla T4 for `10,347` passages — `6.18×` faster than LinearRAG's `608.2s`)** with `1.57s` cached `.pt` reload.
-- **Zero-Regex Few-Shot LLM DAG Decomposition (`Qwen/Qwen2.5-14B-Instruct`)** that decomposes nested and branching multi-hop questions into a multi-layer dependency DAG with `[SLOT_k]` placeholders — achieving **90–99%** of the Oracle-DAG upper bound without any dev-set regex heuristics.
-- **Subquery-Only Iterative Retrieval + Bipartite Entity↔Passage PPR + Beam-2 Span Binding (`roberta-base-squad2`)** with Gram-Schmidt residualization (no gist penalty, no heuristic boost/penalty).
-- **Multi-Subquery Cross-Encoder Reranking (`BAAI/bge-reranker-base`)** + **Stage 6 LLM Reader & Judge (`Qwen/Qwen2.5-14B-Instruct`, brief CoT, Top-5 passages)**.
+- **Zero-LLM-Token Offline Indexing (`73.0–104.5 s` on Tesla T4 — `>100×` faster than OpenIE Graph-RAG baselines):** No corpus-side knowledge graph, no OpenIE LLM calls, no K-Means clustering, and no PPR matrices — only dense passage/sentence embeddings (`BAAI/bge-base-en-v1.5`), stopword-free Okapi BM25, and title lookup.
+- **Query-Side Multi-Hop DAG Decomposition:** Decomposes complex questions into topological `[SLOT_k]` sub-question DAGs using either a zero-shot few-shot LLM (`LLMQuestionDecomposer`) or a lightweight fine-tuned 780M seq2seq planner (`FlanT5QuestionDecomposer`).
+- **Strictly 1-DAG-Node-Per-Cycle Flat Hybrid Retrieval + Beam-2 Extractive Span Binding:** Resolves one DAG node per retrieval cycle using `0.70 · Dense + 0.30 · BM25`, corpus-IDF-weighted span overlap, and `deepset/roberta-base-squad2` Beam-2 span binding.
+- **Strong 3-Benchmark Gains:** Across **MuSiQue-Full**, **2WikiMultiHopQA**, and **HotpotQA** (1,000 queries each), **FlatDAG-RAG (0-CE)** reaches **`66.03%` Macro All@5** (`+8.70%` over Official HippoRAG 2, `+12.36%` over Official GFM-RAG, `+17.08%` over Official LinearRAG), and **FlatDAG-RAG (+CA1-CE)** reaches **`69.78%` Macro All@5 / `85.04%` Macro Recall@5**.
 
 ---
 
-## 1. 6-Stage Architecture (`FlatDAG/`)
+## 1. 5-Stage Architecture (`FlatDAG/`)
 
 | Stage | Module | Role |
 | :---: | :--- | :--- |
-| **1** | [`FlatDAG/stage1_indexing.py`](./FlatDAG/stage1_indexing.py) | Encodes passages & sentences (`BAAI/bge-base-en-v1.5`), extracts entities, builds the sparse BM25 matrix and bipartite Entity↔Passage graph (`GraphPassageIndexer`). |
-| **2** | [`FlatDAG/stage2_clustering.py`](./FlatDAG/stage2_clustering.py) | Spherical K-Means macro-context clustering (`36` clusters, `MacroContextClusterer`). |
-| **3** | [`FlatDAG/stage3_decompose.py`](./FlatDAG/stage3_decompose.py) | Zero-regex few-shot **`Qwen/Qwen2.5-14B-Instruct`** DAG decomposer (`LLMQuestionDecomposer`) with exact prompt/completion token tracking and JSON caching (`save_decomposed_plans` / `load_decomposed_plans`). |
-| **4** | [`FlatDAG/stage4_retrieve_cycle.py`](./FlatDAG/stage4_retrieve_cycle.py) | Iterative DAG-scheduled retrieval (`0-CE`): hybrid passage + sentence MaxSim + BM25, 6-step bipartite PPR, Beam-2 `deepset/roberta-base-squad2` span binding, Gram-Schmidt residualization, and `Max + 0.24·Sec` cycle merging. |
-| **5** | [`FlatDAG/stage5_rerank.py`](./FlatDAG/stage5_rerank.py) | Cross-Encoder reranking (`BAAI/bge-reranker-base`) over the Stage 4 candidate pool and all resolved DAG subqueries, with bridge-aware diverse selection and full retrieval metrics (`R@2`, `R@5`, `R@20`, `All@5`, `All@20`, `MRR`, `nDCG@5`, `Support F1@5`). |
-| **6** | [`FlatDAG/stage6_llm_judge.py`](./FlatDAG/stage6_llm_judge.py) | Batched **`Qwen/Qwen2.5-14B-Instruct`** (4-bit NF4, brief 1–3 sentence CoT, Top-5 passages) Reader & Semantic Equivalence Judge (`EM`, `Token F1`, `Contain-Acc`, `LLM-Acc`, `Unanswerable Abstention`), with reusable Top-20 retrieval cache I/O. |
-| **Core** | [`FlatDAG/pipeline.py`](./FlatDAG/pipeline.py), [`FlatDAG/types.py`](./FlatDAG/types.py) | Unified `FlatDAGPipeline` entrypoint, `.pt` index save/load, and hardware-agnostic encoders (`CUDA FP16` / `CPU` / `TPU XLA`). |
+| **1** | [`FlatDAG/stage1_indexing.py`](./FlatDAG/stage1_indexing.py) | Flat hybrid indexing (`FlatPassageIndexer`): `BAAI/bge-base-en-v1.5` passage & sentence embeddings, stopword-free Okapi BM25, and title-only lookup (zero graph, zero clustering). |
+| **2** | [`FlatDAG/stage2_decompose.py`](./FlatDAG/stage2_decompose.py) | Query-side DAG decomposition (`DAGPlan` / `DAGSubGoal`) via `LLMQuestionDecomposer` (zero-shot `Qwen2.5-7B/14B-Instruct`) or `FlanT5QuestionDecomposer` (fine-tuned `google/flan-t5-large`), with JSON plan caching. |
+| **3** | [`FlatDAG/stage3_retrieve.py`](./FlatDAG/stage3_retrieve.py) | Strictly 1-DAG-node-per-cycle flat hybrid retrieval (`0-CE`): `0.70 · Dense + 0.30 · BM25`, sentence MaxSim, corpus-IDF-weighted span overlap, Beam-2 `deepset/roberta-base-squad2` span binding, and `Max + 0.24 · Sec` cycle merging. |
+| **4** | [`FlatDAG/stage4_rerank.py`](./FlatDAG/stage4_rerank.py) | All-subgoal Cross-Encoder reranking (`BAAI/bge-reranker-base`, `max_length=256`) + bridge-aware Top-5/Top-20 selection and unified retrieval metrics (`R@2`, `R@5`, `R@20`, `All@5`, `All@20`, `MRR`, `nDCG@5`, `Support F1@5`). |
+| **5** | [`FlatDAG/stage5_llm_judge.py`](./FlatDAG/stage5_llm_judge.py) | Batched CoT LLM Reader & Semantic Equivalence Judge (`EM`, `Token F1`, `Contain-Acc`, `LLM-Acc`, `Unanswerable Abstention`) + Top-20 retrieval cache I/O. |
+| **Core** | [`FlatDAG/pipeline.py`](./FlatDAG/pipeline.py), [`FlatDAG/types.py`](./FlatDAG/types.py) | Unified `FlatDAGPipeline` (`FlatDAGProMax`) orchestrator, `.pt` index save/load, and hardware-agnostic encoders (`CUDA FP16` / `CPU` / `TPU XLA`). |
 
 ---
 
-## 2. Benchmark Results (MuSiQue-Full Open-Corpus)
+## 2. Main 3-Benchmark Retrieval Results
 
-Evaluated on **MuSiQue-Full Open-Corpus** (`seed = 42`, **`10,347` unique passages**, **`800` Answerable** [`267` 2-hop, `266` 3-hop, `267` 4-hop] + **`200` Unanswerable**). All baselines follow [`benchmarks/baseline_evaluation_protocol.md`](./benchmarks/baseline_evaluation_protocol.md).
+Evaluated under a unified open-corpus protocol (`seed = 42`, see [`benchmarks/baseline_evaluation_protocol.md`](./benchmarks/baseline_evaluation_protocol.md)) on:
+- **MuSiQue-Full:** 1,000 queries (800 Answerable [267 2-hop, 266 3-hop, 267 4-hop] + 200 Unanswerable), `10,347` passages.
+- **2WikiMultiHopQA:** 1,000 stratified queries (4 types), `6,403` passages.
+- **HotpotQA:** 1,000 stratified queries (500 bridge, 500 comparison), `9,603` passages.
 
-### Head-to-Head Comparison (Paper-Standard SOTA Metrics)
+### Table 1: 3-Benchmark Open-Corpus Summary (**Bold** = best, <u>underlined</u> = second-best)
 
-| System | R@2 | R@5 | R@20 | All@5 | All@20 | MRR | nDCG@5 | EM | F1 | LLM-Acc | Index (s) ↓ | Online Retr. (ms/q) ↓ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| G³RAG (Pure Diffusion, `β=0.7, s=2`) | 35.09% | 36.76% | 42.36% | 7.12% | 12.75% | 70.83% | 42.68% | — | — | — | 35.7 | 18.8 |
-| BM25 (Sparse Lexical) | 32.94% | 43.88% | 57.49% | 8.50% | 20.50% | 75.32% | 47.20% | — | — | — | **1.3** | **0.7** |
-| G³RAG (+CE Seed Filter) | 39.81% | 41.38% | 47.36% | 8.62% | 14.88% | 80.30% | 48.82% | — | — | — | 35.7 | 51.7 |
-| Naive Dense RAG (`BGE-base`) | 37.94% | 48.01% | 64.74% | 13.38% | 30.00% | 74.78% | 49.69% | — | — | — | 35.1 | 0.9 |
-| Hybrid RAG (`0.70 Dense + 0.30 BM25`) | 40.31% | 52.15% | 66.68% | 14.50% | 30.88% | 83.83% | 55.74% | — | — | — | 36.4 | 1.7 |
-| Hybrid + Cross-Encoder (Single-Shot) | 40.31% | 52.52% | 66.75% | 16.12% | 31.37% | 84.27% | 56.53% | — | — | — | 36.4 | 107.4 |
-| Dense + Cross-Encoder (Single-Shot) | 40.25% | 51.75% | 65.62% | 16.50% | 30.88% | 82.92% | 55.54% | — | — | — | 35.1 | 107.9 |
-| Official LinearRAG (`mpnet + trf`) | 32.91% | 50.69% | 67.50% | 17.25% | 34.38% | 74.66% | 52.89% | 12.38% | 16.04% | 17.75% | 608.2 | — |
-| **FlatDAG-RAG LLM-DAG (`0-CE`) (`-ours`)** | **45.55%** | **62.44%** | **82.30%** | **30.75%** | **58.75%** | **84.72%** | **63.52%** | — | — | — | **98.4** | — |
-| **Full FlatDAG-RAG (`+CA1-CE`) (`-ours`)** | **49.75%** | **67.36%** | **83.44%** | **35.25%** | **59.88%** | **87.28%** | **68.30%** | **20.75%** | **26.92%** | **30.38%** | **98.4** | — |
-| Oracle-DAG Upper Bound (`+CA1-CE`) | 51.89% | 70.11% | 84.65% | 39.00% | 62.88% | 90.02% | 71.55% | 20.88% | 27.39% | 30.63% | 98.4 | — |
+| Method | MuSiQue All@5 | MuSiQue R@5 | 2Wiki All@5 | 2Wiki R@5 | Hotpot All@5 | Hotpot R@5 | Macro All@5 | Macro R@5 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| *Unstructured Retrieval (0-CE)* | | | | | | | | |
+| BM25 (Sparse) | 8.50% | 43.88% | 36.20% | 59.35% | 61.20% | 76.25% | 35.30% | 59.83% |
+| Naive Dense (`BGE-base`) | 13.38% | 48.01% | 43.10% | 68.78% | 83.10% | 91.20% | 46.53% | 69.33% |
+| Hybrid (`0.70 Dense + 0.30 BM25`) | 14.50% | 52.15% | 43.60% | 68.72% | 83.30% | 91.35% | 47.13% | 70.74% |
+| *Unstructured + Cross-Encoder (+CE)* | | | | | | | | |
+| Dense + CE (`bge-reranker-base`) | 16.50% | 51.75% | 43.90% | 69.65% | 88.60% | 93.80% | 49.67% | 71.73% |
+| Hybrid + CE (`bge-reranker-base`) | 16.12% | 52.52% | 43.30% | 69.32% | <u>90.30%</u> | <u>94.85%</u> | 49.91% | 72.23% |
+| *Graph-RAG Baselines (Official Code)* | | | | | | | | |
+| G³RAG (Pure, `β=0.7`) | 7.12% | 36.76% | 30.80% | 47.30% | 64.50% | 74.80% | 34.14% | 52.95% |
+| G³RAG (+CE Seed) | 8.62% | 41.38% | 32.60% | 50.10% | 74.90% | 82.95% | 38.71% | 58.14% |
+| Official LinearRAG (`mpnet + trf`) | 17.25% | 48.03% | 61.30% | 78.60% | 68.30% | 81.95% | 48.95% | 69.53% |
+| Official GFM-RAG (`GFM-RAG-8M`) | 16.50% | 44.56% | 67.00% | 83.85% | 77.50% | 85.85% | 53.67% | 71.42% |
+| Official HippoRAG 2 (`BGE + Qwen7B`) | 22.50% | 52.34% | 64.60% | 84.95% | 84.90% | 91.80% | 57.33% | 76.36% |
+| *Ours — Graph-Free Query-Side DAG* | | | | | | | | |
+| **FlatDAG-RAG (0-CE)** | <u>37.88%</u> | **68.51%** | <u>71.60%</u> | <u>86.83%</u> | 88.60% | 93.85% | <u>66.03%</u> | <u>83.06%</u> |
+| **FlatDAG-RAG (+CA1-CE)** | **38.75%** | **68.51%** | **76.50%** | **89.75%** | **94.10%** | **96.85%** | **69.78%** | **85.04%** |
 
-> *Note:* `Online Retr. (ms/q)` measures **online retrieval + reranking latency only** (including live query encoding, **excluding** Stage 6 `Qwen/Qwen2.5-14B-Instruct` answer generation — matching the SOTA paper standard). Pipelines that used cached online stages (query NER / Stage 3 decomposition) are left blank (`—`).
+### Offline Indexing Cost Comparison (Tesla T4)
 
-### Key Findings
-- **`2.04×` Official LinearRAG on `All@5` & `1.71×` on Stage 6 `LLM-Acc`:** Full FlatDAG-RAG achieves `35.25% All@5` (vs. `17.25%`) and `30.38% LLM-Acc Answerable` (vs. `17.75%`), with `35.70% LLM-Acc All` and `36.60% QA Abstention F1`.
-- **99.2% of Oracle-DAG End-to-End QA Ceiling:** Zero-regex `Qwen2.5-14B` DAG decomposition reaches `90.4%` of Oracle `All@5` (`35.25%` vs. `39.00%`), `95.2%` of Oracle `All@20` (`59.88%` vs. `62.88%`), and `99.2%` of Oracle Stage 6 `LLM-Acc` (`30.38%` vs. `30.63%`).
-- **Per-Hop Rank Compression (`10,347` passages):** Pulls **Hop-2** median rank from `28` (Raw Dense) → **`4`** (`7×` closer), **Hop-3** from `19` → **`8`**, and **Hop-4** from `43` → **`16`** (matching Oracle-DAG's exact Hop-4 Top-5/Top-20 hit rates of `28.35% / 56.19%`).
-- **Cycle-Merge Ablation:** `Max + 0.24·Sec + Diverse Select` (`35.25% +CE All@5`) and zero-hyperparameter `Round-Robin` (`35.25%`) significantly outperform `Score Sum` (`33.75%`) and standard `RRF (k=60)` (`28.88%`), because multi-hop cycles target *disjoint* gold passages rather than consensus duplicates.
+| Method | MuSiQue (`10,347` docs) | 2Wiki (`6,403` docs) | HotpotQA (`9,603` docs) |
+| :--- | :---: | :---: | :---: |
+| Official HippoRAG 2 (OpenIE + KG) | 11,221.8 s | ~17,007.0 s | 11,239.2 s |
+| Official GFM-RAG 8M (OpenIE + KG + PyG) | 10,804.4 s | 9,545.5 s | 13,710.4 s |
+| Official LinearRAG (`mpnet + spaCy trf`) | 608.2 s | 279.9 s | 413.7 s |
+| **FlatDAG-RAG (Graph-Free Flat Index)** | **96.8 s** | **73.0 s** | **104.5 s** |
 
 ---
 
 ## 3. Repository Layout
 
 ```text
-├── FlatDAG/                              # 6-stage modular FlatDAG-RAG package
-│   ├── stage1_indexing.py               # Stage 1: embeddings, BM25, Entity↔Passage graph
-│   ├── stage2_clustering.py             # Stage 2: spherical K-Means clustering
-│   ├── stage3_decompose.py              # Stage 3: zero-regex few-shot LLM DAG decomposer
-│   ├── stage4_retrieve_cycle.py         # Stage 4: iterative DAG retrieval + PPR + span binding
-│   ├── stage5_rerank.py                 # Stage 5: Cross-Encoder reranking + retrieval metrics
-│   ├── stage6_llm_judge.py              # Stage 6: Qwen2.5-14B CoT Reader & Judge + cache I/O
-│   ├── pipeline.py                      # FlatDAGPipeline orchestrator + .pt index save/load
+├── FlatDAG/                              # Clean 5-stage graph-free FlatDAG-RAG package
+│   ├── stage1_indexing.py               # Stage 1: FlatPassageIndexer (dense + BM25 + title lookup)
+│   ├── stage2_decompose.py              # Stage 2: LLMQuestionDecomposer & FlanT5QuestionDecomposer
+│   ├── stage3_retrieve.py               # Stage 3: Strictly 1-node/cycle retrieval + Beam-2 span binder
+│   ├── stage4_rerank.py                 # Stage 4: Cross-Encoder reranking + unified metrics
+│   ├── stage5_llm_judge.py              # Stage 5: CoT Reader & Semantic Judge + Top-20 cache I/O
+│   ├── pipeline.py                      # FlatDAGPipeline / FlatDAGProMax orchestrator
 │   └── types.py                         # Dataclasses & hardware-agnostic encoders
 ├── benchmarks/
-│   ├── dashboard/result_table.html      # Interactive 7-tab dark Chart.js benchmark dashboard
-│   ├── baseline_evaluation_protocol.md  # Mandatory official-code, backbone & timing rules
-│   ├── biorag/                          # Stage-organized FlatDAG-RAG JSON results (stage1..stage6)
-│   └── baselines/                       # One folder per baseline with {src/, results/}
-│       ├── bm25/
-│       ├── naive_dense_bge/
-│       ├── hybrid_dense_bm25/
-│       ├── dense_plus_ce/
-│       ├── hybrid_plus_ce/
-│       ├── g3rag/                       # Includes cloned deeplearning-LI/G3RAG
-│       └── linearrag/                   # Includes official DEEP-PolyU/LinearRAG
-├── papers/
-│   ├── sota_rag_eval_survey.md          # Audit of 8 verified-code SOTA non-agentic RAG papers
-│   └── *.pdf                            # Local copies of all 8 surveyed papers
-├── experiments/                         # Additional Stage 3 decomposer experiments
-├── scripts/                             # Training scripts (e.g. Flan-T5 decomposer)
-├── kaggle_reuse_guide.md                # Reusable Kaggle kernel links, slugs & mount snippets
+│   ├── dashboard/result_table.html      # Interactive research-paper dashboard (booktabs tables & charts)
+│   ├── baseline_evaluation_protocol.md  # Official-code, unified backbone & latency protocol
+│   ├── flatdag/                         # Stage-organized FlatDAG-RAG & ablation JSON results
+│   └── baselines/                       # Official cloned code + saved results per baseline
+│       ├── bm25/ | naive_dense_bge/ | hybrid_dense_bm25/ | dense_plus_ce/ | hybrid_plus_ce/
+│       ├── g3rag/                       # Official deeplearning-LI/G3RAG
+│       ├── linearrag/                   # Official DEEP-PolyU/LinearRAG
+│       ├── hipporag2/                   # Official OSU-NLP-Group/HippoRAG (3/3 complete)
+│       └── gfm_rag/                     # Official RManLuo/gfm-rag v2.0.0 (3/3 complete)
+├── colab/                               # Google Colab GPU runner notebook & setup guide
+├── papers/                              # 8 surveyed SOTA non-agentic RAG papers + audit report
+├── kaggle_reuse_guide.md                # Reusable Kaggle kernel slugs & mount snippets
 └── requirements.txt
 ```
 
@@ -92,44 +94,53 @@ Evaluated on **MuSiQue-Full Open-Corpus** (`seed = 42`, **`10,347` unique passag
 
 ### Installation
 ```bash
-git clone https://github.com/VicePlr/bio-rag-slop.git
-cd bio-rag-slop
+git clone https://github.com/VicePlr/FlatDAG-RAG.git
+cd FlatDAG-RAG
 pip install -r requirements.txt
 ```
 
 ### Interactive Benchmark Dashboard
-Open [`benchmarks/dashboard/result_table.html`](./benchmarks/dashboard/result_table.html) directly in any browser (self-contained HTML with sortable Overview table, `Compare vs:` delta selector, per-stage charts, Cycle-Merge & Penalty sweeps, Stage 6 QA analysis, and Per-Hop Rank Box Plots).
+Open [`benchmarks/dashboard/result_table.html`](./benchmarks/dashboard/result_table.html) directly in any browser (self-contained HTML with research-paper `booktabs` tables, **bold** best / <u>underlined</u> second-best highlighting, benchmark switcher, optional reference-delta view, all 7 ablation studies, and Per-Hop Rank Box Plots).
 
-### Reusing Cached Kaggle Artifacts
-See [`kaggle_reuse_guide.md`](./kaggle_reuse_guide.md) for direct links and `kernel_sources` snippets to mount the cached Stage 1+2 index (`biorag_musique_index.pt`), Stage 3 LLM-DAGs (`musique_stage3_decomposed_dags.json`), and Top-20 retrieval caches without recomputing.
+### Google Colab GPU Runner
+Open [`colab/FlatDAG_Colab_Runner.ipynb`](./colab/FlatDAG_Colab_Runner.ipynb) directly in Google Colab:
+- https://colab.research.google.com/github/VicePlr/FlatDAG-RAG/blob/main/colab/FlatDAG_Colab_Runner.ipynb
 
 ### Minimal Python Usage
 ```python
-from FlatDAG-RAG import (
+import numpy as np
+import torch
+from FlatDAG import (
     FlatDAGPipeline,
     NeuralSpanBinderBeam2,
     StaticShapeBiEncoder,
     StaticShapeCrossEncoder,
-    detect_accelerators,
     load_decomposed_plans,
+    load_musique_subset,
+    split_passage_sentences,
 )
 
-nn_device, nn_dtype, use_xla, graph_device, _ = detect_accelerators()
-eng = FlatDAGPipeline(
-    device=graph_device,
-    enable_v32_4hop_dag=True,
-    pure_subquery_only=True,
-    enable_penalty=False,
-    enable_boost=False,
-    enable_trap_penalty=False,
-)
-loaded = eng.load_index("biorag_musique_index.pt")
-plans = load_decomposed_plans("musique_stage3_decomposed_dags.json")
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+examples, corpus = load_musique_subset({}, max_samples=1000, unanswerable_ratio=0.20, seed=42)
 
-embedder = StaticShapeBiEncoder("BAAI/bge-base-en-v1.5", nn_device=nn_device, nn_dtype=nn_dtype, use_xla=use_xla)
-binder = NeuralSpanBinderBeam2("deepset/roberta-base-squad2", nn_device=nn_device, nn_dtype=nn_dtype, use_xla=use_xla)
-traces_0ce = eng.retrieve_batch(loaded["examples"], loaded["q_embs"], embedder=embedder, span_binder=binder, precomputed_plans=plans)
+bi = StaticShapeBiEncoder("BAAI/bge-base-en-v1.5", nn_device=device, nn_dtype=torch.float16, use_xla=False)
+doc_embs = bi.encode([f"{p.title}: {p.text}" for p in corpus], batch_size=128, max_length=256)
+passage_sents = [split_passage_sentences(p.text, p.title) for p in corpus]
+all_sents, sent_spans = [], []
+for s_list in passage_sents:
+    st = len(all_sents)
+    all_sents.extend(s_list)
+    sent_spans.append((st, len(all_sents)))
+sent_embs = bi.encode(all_sents, batch_size=256, max_length=128).astype(np.float16)
 
-ce = StaticShapeCrossEncoder("BAAI/bge-reranker-base", max_length=256, nn_device=nn_device, nn_dtype=nn_dtype, use_xla=use_xla)
-traces_ce = eng.rerank_with_cross_encoder(ce, loaded["examples"], traces_0ce, {}, top_k_eval=20)
+eng = FlatDAGPipeline(device=device, strict_one_node_per_cycle=True, w_dense=0.70, w_sparse=0.30)
+eng.index_corpus(corpus, doc_embs, sent_embs, sent_spans, passage_sentences=passage_sents)
+
+q_embs = bi.encode([ex.question for ex in examples], batch_size=128, max_length=128)
+plans = load_decomposed_plans("musique_stage2_decomposed_dags.json")
+binder = NeuralSpanBinderBeam2(nn_device=device, nn_dtype=torch.float16, use_xla=False)
+traces_0ce = eng.retrieve_batch(examples, q_embs, embedder=bi, span_binder=binder, precomputed_plans=plans)
+
+ce = StaticShapeCrossEncoder("BAAI/bge-reranker-base", max_length=256, nn_device=device, nn_dtype=torch.float16, use_xla=False)
+traces_ce = eng.rerank_with_cross_encoder(ce, examples, traces_0ce, {}, top_k_eval=20)
 ```
