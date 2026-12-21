@@ -1,0 +1,347 @@
+{
+  "model": "flan_t5_large_flatdag_musique",
+  "benchmarks": {
+    "musique": {
+      "num_queries": 1000,
+      "num_passages": 10347,
+      "stage1_index_s": 97.55,
+      "stage2_meta": {
+        "model": "/kaggle/working/flan_t5_large_flatdag_musique",
+        "total_questions": 1000,
+        "unique_questions": 933,
+        "decomposed_count": 929,
+        "decomposed_pct": 99.57,
+        "total_input_tokens": 33844,
+        "total_output_tokens": 33520,
+        "avg_input_tokens_per_query": 36.27,
+        "avg_output_tokens_per_query": 35.93
+      },
+      "online_timings_ms_per_q": {
+        "query_encode_ms": 0.78,
+        "stage2_bs1_live_ms": 1159.99,
+        "stage2_bs32_ms": 77.6,
+        "stage3_retrieve_ms": 41.23,
+        "stage4_ce_rerank_ms": 404.1,
+        "total_0ce_live_ms": 1202.0,
+        "total_ce_live_ms": 1606.1,
+        "total_ce_bs32_ms": 523.71
+      },
+      "flatdag_0ce": {
+        "overall": {
+          "All@5 (%)": 33.0,
+          "All@20 (%)": 52.12,
+          "Recall@2 (%)": 49.79,
+          "Recall@5 (%)": 63.91,
+          "Recall@20 (%)": 79.33,
+          "MRR (%)": 89.58,
+          "nDCG@5 (%)": 66.86,
+          "nDCG@20 (%)": 73.45,
+          "Support F1@5 (%)": 45.19,
+          "CIR@5 (%)": 0.0,
+          "CIR@20 (%)": 0.0,
+          "DTR (%)": 90.5,
+          "OIDR (%)": 4.88,
+          "Delta_IM": 0.049,
+          "Cycle All@5 Lift (%)": 30.0,
+          "Cycle All@20 Lift (%)": 44.75,
+          "Abstention F1 (%)": 33.67,
+          "Abstention AUROC (%)": 52.5,
+          "Mean Theta Cycles": 2.72,
+          "Latency (ms/q)": 36.75
+        },
+        "type_breakdown": {
+          "2hop": {
+            "count": 267,
+            "All@5 (%)": 66.67,
+            "Recall@5 (%)": 81.65,
+            "All@20 (%)": 84.64
+          },
+          "3hop": {
+            "count": 266,
+            "All@5 (%)": 28.2,
+            "Recall@5 (%)": 64.29,
+            "All@20 (%)": 55.64
+          },
+          "4hop": {
+            "count": 267,
+            "All@5 (%)": 4.12,
+            "Recall@5 (%)": 45.79,
+            "All@20 (%)": 16.1
+          }
+        }
+      },
+      "flatdag_ce": {
+        "overall": {
+          "All@5 (%)": 36.88,
+          "All@20 (%)": 54.75,
+          "Recall@2 (%)": 50.83,
+          "Recall@5 (%)": 67.43,
+          "Recall@20 (%)": 80.47,
+          "MRR (%)": 91.01,
+          "nDCG@5 (%)": 69.72,
+          "nDCG@20 (%)": 75.35,
+          "Support F1@5 (%)": 47.72,
+          "CIR@5 (%)": 0.0,
+          "CIR@20 (%)": 0.0,
+          "DTR (%)": 90.5,
+          "OIDR (%)": 6.12,
+          "Delta_IM": 0.049,
+          "Cycle All@5 Lift (%)": 33.88,
+          "Cycle All@20 Lift (%)": 47.38,
+          "Abstention F1 (%)": 32.03,
+          "Abstention AUROC (%)": 58.62,
+          "Mean Theta Cycles": 2.72,
+          "Latency (ms/q)": 502.44
+        },
+        "type_breakdown": {
+          "2hop": {
+            "count": 267,
+            "All@5 (%)": 72.28,
+            "Recall@5 (%)": 85.39,
+            "All@20 (%)": 86.52
+          },
+          "3hop": {
+            "count": 266,
+            "All@5 (%)": 33.46,
+            "Recall@5 (%)": 68.67,
+            "All@20 (%)": 61.28
+          },
+          "4hop": {
+            "count": 267,
+            "All@5 (%)": 4.87,
+            "Recall@5 (%)": 48.22,
+            "All@20 (%)": 16.48
+          }
+        }
+      }
+    },
+    "2wiki": {
+      "num_queries": 1000,
+      "num_passages": 6403,
+      "stage1_index_s": 65.14,
+      "stage2_meta": {
+        "model": "/kaggle/working/flan_t5_large_flatdag_musique",
+        "total_questions": 1000,
+        "unique_questions": 1000,
+        "decomposed_count": 982,
+        "decomposed_pct": 98.2,
+        "total_input_tokens": 30305,
+        "total_output_tokens": 25739,
+        "avg_input_tokens_per_query": 30.3,
+        "avg_output_tokens_per_query": 25.74
+      },
+      "online_timings_ms_per_q": {
+        "query_encode_ms": 0.43,
+        "stage2_bs1_live_ms": 1159.99,
+        "stage2_bs32_ms": 55.14,
+        "stage3_retrieve_ms": 21.27,
+        "stage4_ce_rerank_ms": 306.93,
+        "total_0ce_live_ms": 1181.69,
+        "total_ce_live_ms": 1488.62,
+        "total_ce_bs32_ms": 383.77
+      },
+      "flatdag_0ce": {
+        "overall": {
+          "All@5 (%)": 66.5,
+          "All@20 (%)": 75.3,
+          "Recall@2 (%)": 73.25,
+          "Recall@5 (%)": 85.55,
+          "Recall@20 (%)": 89.95,
+          "MRR (%)": 97.8,
+          "nDCG@5 (%)": 86.38,
+          "nDCG@20 (%)": 88.18,
+          "Support F1@5 (%)": 53.82,
+          "CIR@5 (%)": 0.0,
+          "CIR@20 (%)": 0.0,
+          "DTR (%)": 69.9,
+          "OIDR (%)": 0.7,
+          "Delta_IM": 0.0827,
+          "Cycle All@5 Lift (%)": 47.6,
+          "Cycle All@20 Lift (%)": 43.7,
+          "Abstention F1 (%)": 0.0,
+          "Abstention AUROC (%)": 0.0,
+          "Mean Theta Cycles": 2.01,
+          "Latency (ms/q)": 16.9
+        },
+        "type_breakdown": {
+          "bridge_comparison": {
+            "count": 250,
+            "All@5 (%)": 5.6,
+            "Recall@5 (%)": 62.2,
+            "All@20 (%)": 17.6
+          },
+          "comparison": {
+            "count": 250,
+            "All@5 (%)": 88.8,
+            "Recall@5 (%)": 94.4,
+            "All@20 (%)": 92.4
+          },
+          "compositional": {
+            "count": 250,
+            "All@5 (%)": 92.0,
+            "Recall@5 (%)": 96.0,
+            "All@20 (%)": 98.4
+          },
+          "inference": {
+            "count": 250,
+            "All@5 (%)": 79.6,
+            "Recall@5 (%)": 89.6,
+            "All@20 (%)": 92.8
+          }
+        }
+      },
+      "flatdag_ce": {
+        "overall": {
+          "All@5 (%)": 73.3,
+          "All@20 (%)": 75.6,
+          "Recall@2 (%)": 78.65,
+          "Recall@5 (%)": 89.08,
+          "Recall@20 (%)": 90.1,
+          "MRR (%)": 98.33,
+          "nDCG@5 (%)": 90.11,
+          "nDCG@20 (%)": 90.53,
+          "Support F1@5 (%)": 56.18,
+          "CIR@5 (%)": 0.0,
+          "CIR@20 (%)": 0.0,
+          "DTR (%)": 69.9,
+          "OIDR (%)": 0.5,
+          "Delta_IM": 0.0827,
+          "Cycle All@5 Lift (%)": 54.4,
+          "Cycle All@20 Lift (%)": 44.0,
+          "Abstention F1 (%)": 0.0,
+          "Abstention AUROC (%)": 0.0,
+          "Mean Theta Cycles": 2.01,
+          "Latency (ms/q)": 321.47
+        },
+        "type_breakdown": {
+          "bridge_comparison": {
+            "count": 250,
+            "All@5 (%)": 13.6,
+            "Recall@5 (%)": 66.5,
+            "All@20 (%)": 18.0
+          },
+          "comparison": {
+            "count": 250,
+            "All@5 (%)": 92.4,
+            "Recall@5 (%)": 96.2,
+            "All@20 (%)": 92.4
+          },
+          "compositional": {
+            "count": 250,
+            "All@5 (%)": 97.2,
+            "Recall@5 (%)": 98.6,
+            "All@20 (%)": 98.4
+          },
+          "inference": {
+            "count": 250,
+            "All@5 (%)": 90.0,
+            "Recall@5 (%)": 95.0,
+            "All@20 (%)": 93.6
+          }
+        }
+      }
+    },
+    "hotpotqa": {
+      "num_queries": 1000,
+      "num_passages": 9603,
+      "stage1_index_s": 108.33,
+      "stage2_meta": {
+        "model": "/kaggle/working/flan_t5_large_flatdag_musique",
+        "total_questions": 1000,
+        "unique_questions": 1000,
+        "decomposed_count": 991,
+        "decomposed_pct": 99.1,
+        "total_input_tokens": 32031,
+        "total_output_tokens": 27949,
+        "avg_input_tokens_per_query": 32.03,
+        "avg_output_tokens_per_query": 27.95
+      },
+      "online_timings_ms_per_q": {
+        "query_encode_ms": 0.68,
+        "stage2_bs1_live_ms": 1159.99,
+        "stage2_bs32_ms": 67.45,
+        "stage3_retrieve_ms": 24.16,
+        "stage4_ce_rerank_ms": 339.87,
+        "total_0ce_live_ms": 1184.83,
+        "total_ce_live_ms": 1524.7,
+        "total_ce_bs32_ms": 432.16
+      },
+      "flatdag_0ce": {
+        "overall": {
+          "All@5 (%)": 79.0,
+          "All@20 (%)": 89.3,
+          "Recall@2 (%)": 74.4,
+          "Recall@5 (%)": 88.95,
+          "Recall@20 (%)": 94.55,
+          "MRR (%)": 91.61,
+          "nDCG@5 (%)": 85.13,
+          "nDCG@20 (%)": 87.24,
+          "Support F1@5 (%)": 50.83,
+          "CIR@5 (%)": 0.0,
+          "CIR@20 (%)": 0.0,
+          "DTR (%)": 72.0,
+          "OIDR (%)": 0.5,
+          "Delta_IM": 0.0975,
+          "Cycle All@5 Lift (%)": 63.9,
+          "Cycle All@20 Lift (%)": 63.2,
+          "Abstention F1 (%)": 0.0,
+          "Abstention AUROC (%)": 0.0,
+          "Mean Theta Cycles": 2.12,
+          "Latency (ms/q)": 17.71
+        },
+        "type_breakdown": {
+          "bridge": {
+            "count": 500,
+            "All@5 (%)": 74.6,
+            "Recall@5 (%)": 86.4,
+            "All@20 (%)": 86.4
+          },
+          "comparison": {
+            "count": 500,
+            "All@5 (%)": 83.4,
+            "Recall@5 (%)": 91.5,
+            "All@20 (%)": 92.2
+          }
+        }
+      },
+      "flatdag_ce": {
+        "overall": {
+          "All@5 (%)": 88.1,
+          "All@20 (%)": 90.0,
+          "Recall@2 (%)": 85.75,
+          "Recall@5 (%)": 93.9,
+          "Recall@20 (%)": 94.9,
+          "MRR (%)": 97.95,
+          "nDCG@5 (%)": 92.94,
+          "nDCG@20 (%)": 93.34,
+          "Support F1@5 (%)": 53.66,
+          "CIR@5 (%)": 0.0,
+          "CIR@20 (%)": 0.0,
+          "DTR (%)": 72.0,
+          "OIDR (%)": 0.2,
+          "Delta_IM": 0.0975,
+          "Cycle All@5 Lift (%)": 73.0,
+          "Cycle All@20 Lift (%)": 63.9,
+          "Abstention F1 (%)": 0.0,
+          "Abstention AUROC (%)": 0.0,
+          "Mean Theta Cycles": 2.12,
+          "Latency (ms/q)": 355.0
+        },
+        "type_breakdown": {
+          "bridge": {
+            "count": 500,
+            "All@5 (%)": 84.4,
+            "Recall@5 (%)": 92.0,
+            "All@20 (%)": 87.0
+          },
+          "comparison": {
+            "count": 500,
+            "All@5 (%)": 91.8,
+            "Recall@5 (%)": 95.8,
+            "All@20 (%)": 93.0
+          }
+        }
+      }
+    }
+  }
+}
