@@ -910,7 +910,7 @@
         rows: mbSys.map(s => buildDetailRow(
           s.id, s.lbl, s.m, s.qa_m, s.rCls, s.cCls,
           s.m_idx ?? (s.id === "linearrag" ? 608.2 : (s.id === "biorag_v32_best" ? (D.idx_timings.total_pure_indexing_s + 66.69) : (["flatdag_0ce", "flatdag_ce"].includes(s.id) ? (D.idx_timings.doc_encoding_s + D.idx_timings.sent_encoding_s + 2.449) : null))),
-          s.id === "flatdag_0ce" ? flatdagOnlineMs("musique", false) : (s.id === "flatdag_ce" ? flatdagOnlineMs("musique", true) : null),
+          s.id === "flatdag_0ce" ? flatdagOnlineMs("musique", false) : (s.id === "flatdag_ce" ? flatdagOnlineMs("musique", true) : (s.id === "biorag_v32_best" ? ((D.idx_timings.query_encoding_s || 0.661) + D.stage3.timings.decompose_ms_per_query + (s.m["Latency (ms/q)"] || 0)) : null)),
           s.group
         )),
       },
