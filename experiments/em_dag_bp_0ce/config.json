@@ -1,0 +1,65 @@
+{
+  "pipeline_name": "EM-DAG-BP (0-CE, lambda=0.20)",
+  "description": "Self-contained Graph-Free Query-DAG Retrieval with Closed-Loop Belief-Guided Max-Product Inference (Zero Cross-Encoder).",
+  "stage1_indexing": {
+    "bi_encoder_model": "BAAI/bge-base-en-v1.5",
+    "doc_batch_size": 128,
+    "doc_max_length": 256,
+    "sent_batch_size": 256,
+    "sent_max_length": 128,
+    "query_batch_size": 128,
+    "query_max_length": 128,
+    "dtype": "float16",
+    "bm25_k1": 1.5,
+    "bm25_b": 0.75
+  },
+  "stage2_decompose": {
+    "decomposer_type": "flan_t5",
+    "checkpoint_dir": "checkpoints/flan_t5_large_flatdag_multibench",
+    "batch_size": 32,
+    "max_input_length": 192,
+    "max_new_tokens": 160,
+    "max_nodes": 5
+  },
+  "stage3_retrieve": {
+    "strict_one_node_per_cycle": true,
+    "w_dense": 0.70,
+    "w_sparse": 0.30,
+    "span_binder_model": "deepset/roberta-base-squad2",
+    "top_k_eval": 20
+  },
+  "stage3_5_em_dag_bp": {
+    "enable_ce": false,
+    "alpha_ce": 0.0,
+    "lam": 0.20,
+    "diag_lam": 0.20,
+    "repair_threshold": 0.55,
+    "backup_rank_start": 2,
+    "backup_rank_end": 5,
+    "repair_min_margin": -1.5,
+    "repair_top_k": 10,
+    "repair_score_discount": 0.92,
+    "max_candidates_per_node": 20,
+    "pool_cap": 32,
+    "use_entity_idf": true,
+    "max_entity_df": 400,
+    "distinct_penalty": -1.5,
+    "top2_chains": true,
+    "sort_top5_by_unary": true,
+    "bridge_weights": {
+      "dense_cosine": 0.15,
+      "span_title": 1.00,
+      "span_text": 0.55,
+      "title_in_parent": 0.65,
+      "parent_title_in_child": 0.45,
+      "entity_idf_scale": 0.08,
+      "entity_idf_cap": 0.60,
+      "stage3_link_bonus": 0.35
+    }
+  },
+  "evaluation": {
+    "seed": 42,
+    "max_samples": 1000,
+    "musique_unanswerable_ratio": 0.20
+  }
+}

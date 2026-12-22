@@ -1,0 +1,651 @@
+{
+  "dataset": "MuSiQue-Full (800 Answerable, 10,347 Passages)",
+  "repair_triggered_count": 437,
+  "em_repair_ms_per_q": 9.51,
+  "baseline_0ce": {
+    "overall": {
+      "All@5 (%)": 37.12,
+      "All@20 (%)": 57.88,
+      "Recall@2 (%)": 51.58,
+      "Recall@5 (%)": 67.99,
+      "Recall@20 (%)": 81.58,
+      "MRR (%)": 90.0,
+      "nDCG@5 (%)": 69.94,
+      "nDCG@20 (%)": 75.76,
+      "Support F1@5 (%)": 48.18,
+      "CIR@5 (%)": 0.0,
+      "CIR@20 (%)": 0.0,
+      "DTR (%)": 89.62,
+      "OIDR (%)": 5.0,
+      "Delta_IM": 0.0312,
+      "Cycle All@5 Lift (%)": 32.5,
+      "Cycle All@20 Lift (%)": 48.38,
+      "Abstention F1 (%)": 33.44,
+      "Abstention AUROC (%)": 54.05,
+      "Mean Theta Cycles": 2.92,
+      "Latency (ms/q)": 39.21
+    },
+    "subtopology": {
+      "2hop": {
+        "count": 267,
+        "All@5 (%)": 74.16,
+        "All@20 (%)": 88.76,
+        "Recall@5 (%)": 85.77
+      },
+      "3hop1": {
+        "count": 205,
+        "All@5 (%)": 32.2,
+        "All@20 (%)": 59.02,
+        "Recall@5 (%)": 70.08
+      },
+      "3hop2": {
+        "count": 61,
+        "All@5 (%)": 22.95,
+        "All@20 (%)": 65.57,
+        "Recall@5 (%)": 63.93
+      },
+      "4hop1": {
+        "count": 166,
+        "All@5 (%)": 6.02,
+        "All@20 (%)": 21.08,
+        "Recall@5 (%)": 47.89
+      },
+      "4hop2": {
+        "count": 44,
+        "All@5 (%)": 0.0,
+        "All@20 (%)": 9.09,
+        "Recall@5 (%)": 35.8
+      },
+      "4hop3": {
+        "count": 57,
+        "All@5 (%)": 15.79,
+        "All@20 (%)": 45.61,
+        "Recall@5 (%)": 64.91
+      }
+    }
+  },
+  "baseline_ce": {
+    "overall": {
+      "All@5 (%)": 38.88,
+      "All@20 (%)": 58.75,
+      "Recall@2 (%)": 50.9,
+      "Recall@5 (%)": 68.73,
+      "Recall@20 (%)": 82.23,
+      "MRR (%)": 89.78,
+      "nDCG@5 (%)": 70.23,
+      "nDCG@20 (%)": 76.07,
+      "Support F1@5 (%)": 48.69,
+      "CIR@5 (%)": 0.0,
+      "CIR@20 (%)": 0.0,
+      "DTR (%)": 89.62,
+      "OIDR (%)": 6.88,
+      "Delta_IM": 0.0312,
+      "Cycle All@5 Lift (%)": 34.25,
+      "Cycle All@20 Lift (%)": 49.25,
+      "Abstention F1 (%)": 29.5,
+      "Abstention AUROC (%)": 57.5,
+      "Mean Theta Cycles": 2.92,
+      "Latency (ms/q)": 477.69
+    },
+    "subtopology": {
+      "2hop": {
+        "count": 267,
+        "All@5 (%)": 75.28,
+        "All@20 (%)": 89.14,
+        "Recall@5 (%)": 86.7
+      },
+      "3hop1": {
+        "count": 205,
+        "All@5 (%)": 36.1,
+        "All@20 (%)": 59.51,
+        "Recall@5 (%)": 71.06
+      },
+      "3hop2": {
+        "count": 61,
+        "All@5 (%)": 19.67,
+        "All@20 (%)": 63.93,
+        "Recall@5 (%)": 65.03
+      },
+      "4hop1": {
+        "count": 166,
+        "All@5 (%)": 10.84,
+        "All@20 (%)": 24.7,
+        "Recall@5 (%)": 47.89
+      },
+      "4hop2": {
+        "count": 44,
+        "All@5 (%)": 0.0,
+        "All@20 (%)": 11.36,
+        "Recall@5 (%)": 40.91
+      },
+      "4hop3": {
+        "count": 57,
+        "All@5 (%)": 10.53,
+        "All@20 (%)": 43.86,
+        "Recall@5 (%)": 62.28
+      }
+    }
+  },
+  "configs": {
+    "em_dag_bp_0ce_lam0.15": {
+      "alpha_ce": 0.0,
+      "lam": 0.15,
+      "bp_ms_per_q": 2.48,
+      "overall": {
+        "All@5 (%)": 42.5,
+        "All@20 (%)": 59.75,
+        "Recall@2 (%)": 52.41,
+        "Recall@5 (%)": 70.56,
+        "Recall@20 (%)": 82.69,
+        "MRR (%)": 90.59,
+        "nDCG@5 (%)": 72.08,
+        "nDCG@20 (%)": 77.31,
+        "Support F1@5 (%)": 50.16,
+        "CIR@5 (%)": 0.0,
+        "CIR@20 (%)": 0.0,
+        "DTR (%)": 89.62,
+        "OIDR (%)": 5.0,
+        "Delta_IM": 0.0312,
+        "Cycle All@5 Lift (%)": 37.88,
+        "Cycle All@20 Lift (%)": 50.25,
+        "Abstention F1 (%)": 33.44,
+        "Abstention AUROC (%)": 54.05,
+        "Mean Theta Cycles": 2.92,
+        "Latency (ms/q)": 39.21
+      },
+      "subtopology": {
+        "2hop": {
+          "count": 267,
+          "All@5 (%)": 77.53,
+          "All@20 (%)": 88.76,
+          "Recall@5 (%)": 87.45
+        },
+        "3hop1": {
+          "count": 205,
+          "All@5 (%)": 42.93,
+          "All@20 (%)": 61.46,
+          "Recall@5 (%)": 73.33
+        },
+        "3hop2": {
+          "count": 61,
+          "All@5 (%)": 22.95,
+          "All@20 (%)": 65.57,
+          "Recall@5 (%)": 65.03
+        },
+        "4hop1": {
+          "count": 166,
+          "All@5 (%)": 10.84,
+          "All@20 (%)": 25.3,
+          "Recall@5 (%)": 51.96
+        },
+        "4hop2": {
+          "count": 44,
+          "All@5 (%)": 0.0,
+          "All@20 (%)": 9.09,
+          "Recall@5 (%)": 35.8
+        },
+        "4hop3": {
+          "count": 57,
+          "All@5 (%)": 22.81,
+          "All@20 (%)": 50.88,
+          "Recall@5 (%)": 68.42
+        }
+      }
+    },
+    "em_dag_bp_0ce_lam0.20": {
+      "alpha_ce": 0.0,
+      "lam": 0.2,
+      "bp_ms_per_q": 2.55,
+      "overall": {
+        "All@5 (%)": 42.5,
+        "All@20 (%)": 60.0,
+        "Recall@2 (%)": 52.01,
+        "Recall@5 (%)": 70.18,
+        "Recall@20 (%)": 82.83,
+        "MRR (%)": 90.3,
+        "nDCG@5 (%)": 71.71,
+        "nDCG@20 (%)": 77.17,
+        "Support F1@5 (%)": 49.84,
+        "CIR@5 (%)": 0.0,
+        "CIR@20 (%)": 0.0,
+        "DTR (%)": 89.62,
+        "OIDR (%)": 5.0,
+        "Delta_IM": 0.0312,
+        "Cycle All@5 Lift (%)": 37.88,
+        "Cycle All@20 Lift (%)": 50.5,
+        "Abstention F1 (%)": 33.44,
+        "Abstention AUROC (%)": 54.05,
+        "Mean Theta Cycles": 2.92,
+        "Latency (ms/q)": 39.21
+      },
+      "subtopology": {
+        "2hop": {
+          "count": 267,
+          "All@5 (%)": 77.9,
+          "All@20 (%)": 89.14,
+          "Recall@5 (%)": 87.64
+        },
+        "3hop1": {
+          "count": 205,
+          "All@5 (%)": 41.95,
+          "All@20 (%)": 62.44,
+          "Recall@5 (%)": 72.52
+        },
+        "3hop2": {
+          "count": 61,
+          "All@5 (%)": 21.31,
+          "All@20 (%)": 65.57,
+          "Recall@5 (%)": 63.93
+        },
+        "4hop1": {
+          "count": 166,
+          "All@5 (%)": 10.84,
+          "All@20 (%)": 25.3,
+          "Recall@5 (%)": 51.36
+        },
+        "4hop2": {
+          "count": 44,
+          "All@5 (%)": 0.0,
+          "All@20 (%)": 9.09,
+          "Recall@5 (%)": 36.36
+        },
+        "4hop3": {
+          "count": 57,
+          "All@5 (%)": 26.32,
+          "All@20 (%)": 49.12,
+          "Recall@5 (%)": 67.54
+        }
+      }
+    },
+    "em_dag_bp_0ce_lam0.25": {
+      "alpha_ce": 0.0,
+      "lam": 0.25,
+      "bp_ms_per_q": 2.84,
+      "overall": {
+        "All@5 (%)": 42.38,
+        "All@20 (%)": 60.38,
+        "Recall@2 (%)": 51.86,
+        "Recall@5 (%)": 69.81,
+        "Recall@20 (%)": 83.07,
+        "MRR (%)": 89.73,
+        "nDCG@5 (%)": 71.28,
+        "nDCG@20 (%)": 76.98,
+        "Support F1@5 (%)": 49.52,
+        "CIR@5 (%)": 0.0,
+        "CIR@20 (%)": 0.0,
+        "DTR (%)": 89.62,
+        "OIDR (%)": 5.0,
+        "Delta_IM": 0.0312,
+        "Cycle All@5 Lift (%)": 37.75,
+        "Cycle All@20 Lift (%)": 50.88,
+        "Abstention F1 (%)": 33.44,
+        "Abstention AUROC (%)": 54.05,
+        "Mean Theta Cycles": 2.92,
+        "Latency (ms/q)": 39.21
+      },
+      "subtopology": {
+        "2hop": {
+          "count": 267,
+          "All@5 (%)": 77.9,
+          "All@20 (%)": 89.14,
+          "Recall@5 (%)": 87.64
+        },
+        "3hop1": {
+          "count": 205,
+          "All@5 (%)": 42.93,
+          "All@20 (%)": 62.93,
+          "Recall@5 (%)": 72.52
+        },
+        "3hop2": {
+          "count": 61,
+          "All@5 (%)": 18.03,
+          "All@20 (%)": 65.57,
+          "Recall@5 (%)": 62.84
+        },
+        "4hop1": {
+          "count": 166,
+          "All@5 (%)": 10.84,
+          "All@20 (%)": 25.9,
+          "Recall@5 (%)": 50.15
+        },
+        "4hop2": {
+          "count": 44,
+          "All@5 (%)": 0.0,
+          "All@20 (%)": 11.36,
+          "Recall@5 (%)": 36.93
+        },
+        "4hop3": {
+          "count": 57,
+          "All@5 (%)": 24.56,
+          "All@20 (%)": 49.12,
+          "Recall@5 (%)": 66.67
+        }
+      }
+    },
+    "em_dag_bp_ce_a0.35_lam0.15": {
+      "alpha_ce": 0.35,
+      "lam": 0.15,
+      "bp_ms_per_q": 2.59,
+      "overall": {
+        "All@5 (%)": 44.5,
+        "All@20 (%)": 60.62,
+        "Recall@2 (%)": 51.85,
+        "Recall@5 (%)": 72.21,
+        "Recall@20 (%)": 83.12,
+        "MRR (%)": 87.14,
+        "nDCG@5 (%)": 71.87,
+        "nDCG@20 (%)": 76.62,
+        "Support F1@5 (%)": 51.31,
+        "CIR@5 (%)": 0.0,
+        "CIR@20 (%)": 0.0,
+        "DTR (%)": 89.62,
+        "OIDR (%)": 6.88,
+        "Delta_IM": 0.0312,
+        "Cycle All@5 Lift (%)": 39.88,
+        "Cycle All@20 Lift (%)": 51.12,
+        "Abstention F1 (%)": 29.5,
+        "Abstention AUROC (%)": 57.5,
+        "Mean Theta Cycles": 2.92,
+        "Latency (ms/q)": 477.69
+      },
+      "subtopology": {
+        "2hop": {
+          "count": 267,
+          "All@5 (%)": 79.4,
+          "All@20 (%)": 88.76,
+          "Recall@5 (%)": 88.95
+        },
+        "3hop1": {
+          "count": 205,
+          "All@5 (%)": 45.85,
+          "All@20 (%)": 63.41,
+          "Recall@5 (%)": 75.12
+        },
+        "3hop2": {
+          "count": 61,
+          "All@5 (%)": 37.7,
+          "All@20 (%)": 68.85,
+          "Recall@5 (%)": 73.22
+        },
+        "4hop1": {
+          "count": 166,
+          "All@5 (%)": 10.24,
+          "All@20 (%)": 25.3,
+          "Recall@5 (%)": 51.2
+        },
+        "4hop2": {
+          "count": 44,
+          "All@5 (%)": 0.0,
+          "All@20 (%)": 11.36,
+          "Recall@5 (%)": 42.05
+        },
+        "4hop3": {
+          "count": 57,
+          "All@5 (%)": 17.54,
+          "All@20 (%)": 50.88,
+          "Recall@5 (%)": 66.67
+        }
+      }
+    },
+    "em_dag_bp_ce_a0.50_lam0.15": {
+      "alpha_ce": 0.5,
+      "lam": 0.15,
+      "bp_ms_per_q": 2.57,
+      "overall": {
+        "All@5 (%)": 43.38,
+        "All@20 (%)": 60.62,
+        "Recall@2 (%)": 50.81,
+        "Recall@5 (%)": 71.4,
+        "Recall@20 (%)": 83.22,
+        "MRR (%)": 86.42,
+        "nDCG@5 (%)": 70.94,
+        "nDCG@20 (%)": 76.08,
+        "Support F1@5 (%)": 50.7,
+        "CIR@5 (%)": 0.0,
+        "CIR@20 (%)": 0.0,
+        "DTR (%)": 89.62,
+        "OIDR (%)": 6.88,
+        "Delta_IM": 0.0312,
+        "Cycle All@5 Lift (%)": 38.75,
+        "Cycle All@20 Lift (%)": 51.12,
+        "Abstention F1 (%)": 29.5,
+        "Abstention AUROC (%)": 57.5,
+        "Mean Theta Cycles": 2.92,
+        "Latency (ms/q)": 477.69
+      },
+      "subtopology": {
+        "2hop": {
+          "count": 267,
+          "All@5 (%)": 78.65,
+          "All@20 (%)": 88.76,
+          "Recall@5 (%)": 88.58
+        },
+        "3hop1": {
+          "count": 205,
+          "All@5 (%)": 43.9,
+          "All@20 (%)": 63.41,
+          "Recall@5 (%)": 73.82
+        },
+        "3hop2": {
+          "count": 61,
+          "All@5 (%)": 37.7,
+          "All@20 (%)": 68.85,
+          "Recall@5 (%)": 71.04
+        },
+        "4hop1": {
+          "count": 166,
+          "All@5 (%)": 9.04,
+          "All@20 (%)": 25.3,
+          "Recall@5 (%)": 50.15
+        },
+        "4hop2": {
+          "count": 44,
+          "All@5 (%)": 0.0,
+          "All@20 (%)": 11.36,
+          "Recall@5 (%)": 43.75
+        },
+        "4hop3": {
+          "count": 57,
+          "All@5 (%)": 15.79,
+          "All@20 (%)": 50.88,
+          "Recall@5 (%)": 65.79
+        }
+      }
+    },
+    "em_dag_bp_ce_a0.50_lam0.25": {
+      "alpha_ce": 0.5,
+      "lam": 0.25,
+      "bp_ms_per_q": 2.65,
+      "overall": {
+        "All@5 (%)": 42.25,
+        "All@20 (%)": 60.5,
+        "Recall@2 (%)": 50.64,
+        "Recall@5 (%)": 70.61,
+        "Recall@20 (%)": 83.14,
+        "MRR (%)": 86.36,
+        "nDCG@5 (%)": 70.44,
+        "nDCG@20 (%)": 75.86,
+        "Support F1@5 (%)": 50.15,
+        "CIR@5 (%)": 0.0,
+        "CIR@20 (%)": 0.0,
+        "DTR (%)": 89.62,
+        "OIDR (%)": 6.88,
+        "Delta_IM": 0.0312,
+        "Cycle All@5 Lift (%)": 37.62,
+        "Cycle All@20 Lift (%)": 51.0,
+        "Abstention F1 (%)": 29.5,
+        "Abstention AUROC (%)": 57.5,
+        "Mean Theta Cycles": 2.92,
+        "Latency (ms/q)": 477.69
+      },
+      "subtopology": {
+        "2hop": {
+          "count": 267,
+          "All@5 (%)": 77.9,
+          "All@20 (%)": 88.76,
+          "Recall@5 (%)": 88.01
+        },
+        "3hop1": {
+          "count": 205,
+          "All@5 (%)": 40.0,
+          "All@20 (%)": 63.41,
+          "Recall@5 (%)": 71.71
+        },
+        "3hop2": {
+          "count": 61,
+          "All@5 (%)": 36.07,
+          "All@20 (%)": 67.21,
+          "Recall@5 (%)": 69.95
+        },
+        "4hop1": {
+          "count": 166,
+          "All@5 (%)": 9.64,
+          "All@20 (%)": 25.3,
+          "Recall@5 (%)": 50.6
+        },
+        "4hop2": {
+          "count": 44,
+          "All@5 (%)": 2.27,
+          "All@20 (%)": 11.36,
+          "Recall@5 (%)": 40.91
+        },
+        "4hop3": {
+          "count": 57,
+          "All@5 (%)": 15.79,
+          "All@20 (%)": 50.88,
+          "Recall@5 (%)": 67.11
+        }
+      }
+    },
+    "em_dag_bp_ce_a0.65_lam0.20": {
+      "alpha_ce": 0.65,
+      "lam": 0.2,
+      "bp_ms_per_q": 2.59,
+      "overall": {
+        "All@5 (%)": 40.5,
+        "All@20 (%)": 60.38,
+        "Recall@2 (%)": 49.89,
+        "Recall@5 (%)": 69.27,
+        "Recall@20 (%)": 82.86,
+        "MRR (%)": 85.3,
+        "nDCG@5 (%)": 69.15,
+        "nDCG@20 (%)": 75.06,
+        "Support F1@5 (%)": 49.15,
+        "CIR@5 (%)": 0.0,
+        "CIR@20 (%)": 0.0,
+        "DTR (%)": 89.62,
+        "OIDR (%)": 6.88,
+        "Delta_IM": 0.0312,
+        "Cycle All@5 Lift (%)": 35.88,
+        "Cycle All@20 Lift (%)": 50.88,
+        "Abstention F1 (%)": 29.5,
+        "Abstention AUROC (%)": 57.5,
+        "Mean Theta Cycles": 2.92,
+        "Latency (ms/q)": 477.69
+      },
+      "subtopology": {
+        "2hop": {
+          "count": 267,
+          "All@5 (%)": 76.4,
+          "All@20 (%)": 88.39,
+          "Recall@5 (%)": 86.7
+        },
+        "3hop1": {
+          "count": 205,
+          "All@5 (%)": 37.07,
+          "All@20 (%)": 62.93,
+          "Recall@5 (%)": 70.73
+        },
+        "3hop2": {
+          "count": 61,
+          "All@5 (%)": 34.43,
+          "All@20 (%)": 67.21,
+          "Recall@5 (%)": 68.31
+        },
+        "4hop1": {
+          "count": 166,
+          "All@5 (%)": 8.43,
+          "All@20 (%)": 25.9,
+          "Recall@5 (%)": 48.19
+        },
+        "4hop2": {
+          "count": 44,
+          "All@5 (%)": 0.0,
+          "All@20 (%)": 11.36,
+          "Recall@5 (%)": 42.61
+        },
+        "4hop3": {
+          "count": 57,
+          "All@5 (%)": 15.79,
+          "All@20 (%)": 50.88,
+          "Recall@5 (%)": 65.35
+        }
+      }
+    },
+    "em_dag_bp_ce_a0.50_lam0.00_no_edges": {
+      "alpha_ce": 0.5,
+      "lam": 0.0,
+      "bp_ms_per_q": 2.03,
+      "overall": {
+        "All@5 (%)": 41.12,
+        "All@20 (%)": 60.62,
+        "Recall@2 (%)": 51.5,
+        "Recall@5 (%)": 70.35,
+        "Recall@20 (%)": 82.9,
+        "MRR (%)": 86.39,
+        "nDCG@5 (%)": 70.35,
+        "nDCG@20 (%)": 75.77,
+        "Support F1@5 (%)": 49.88,
+        "CIR@5 (%)": 0.0,
+        "CIR@20 (%)": 0.0,
+        "DTR (%)": 89.62,
+        "OIDR (%)": 6.88,
+        "Delta_IM": 0.0312,
+        "Cycle All@5 Lift (%)": 36.5,
+        "Cycle All@20 Lift (%)": 51.12,
+        "Abstention F1 (%)": 29.5,
+        "Abstention AUROC (%)": 57.5,
+        "Mean Theta Cycles": 2.92,
+        "Latency (ms/q)": 477.69
+      },
+      "subtopology": {
+        "2hop": {
+          "count": 267,
+          "All@5 (%)": 76.03,
+          "All@20 (%)": 88.76,
+          "Recall@5 (%)": 87.64
+        },
+        "3hop1": {
+          "count": 205,
+          "All@5 (%)": 41.95,
+          "All@20 (%)": 62.93,
+          "Recall@5 (%)": 73.5
+        },
+        "3hop2": {
+          "count": 61,
+          "All@5 (%)": 36.07,
+          "All@20 (%)": 67.21,
+          "Recall@5 (%)": 71.58
+        },
+        "4hop1": {
+          "count": 166,
+          "All@5 (%)": 8.43,
+          "All@20 (%)": 26.51,
+          "Recall@5 (%)": 48.49
+        },
+        "4hop2": {
+          "count": 44,
+          "All@5 (%)": 0.0,
+          "All@20 (%)": 11.36,
+          "Recall@5 (%)": 43.18
+        },
+        "4hop3": {
+          "count": 57,
+          "All@5 (%)": 7.02,
+          "All@20 (%)": 50.88,
+          "Recall@5 (%)": 61.4
+        }
+      }
+    }
+  }
+}

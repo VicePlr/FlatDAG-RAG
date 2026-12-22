@@ -4,7 +4,10 @@ guide.md
 kaggle_reuse_guide.md
 ssh_guide.md
 colab/
-experiments/
+experiments/dag_bp/
+*.safetensors
+*.bin
+*.pt
 
 # Virtual environments & caches
 .venv/
